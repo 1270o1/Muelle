@@ -51,7 +51,7 @@ import { Card, FeatureTile, FeatureTiles, Row, Segmented, Select, Slider, SubRow
 import {
   AccessoriesTilePreview, DisplaysTilePreview, DockClockPreview, DockDensityPreview, DockItemPreview, DockPreview, dockWidgets, HidingPreview, HoverPreview,
   IslandPreview, MascotPreview, MenuIconPreview, MonitorTilePreview, MusicTilePreview, MusicVisualizerPreview, NotificationsTilePreview, PlayerStylePreview, SettingIcon,
-  SpeedPreview, ThemePreview, UsageGaugePreview, UsageTilePreview, IconStylePreview,
+  SpeedPreview, ThemePreview, UsageGaugePreview, UsageTilePreview, IconStylePreview, TintSwatches,
 } from "./visuals";
 import { type SectionId, SectionIcon } from "./icons";
 import { SearchSection } from "./SearchSection";
@@ -649,13 +649,26 @@ export function App() {
                 />
                 <VisualChoices<IconStyle>
                   label={t.iconStyle}
-                  value={config.iconTiles ? "tiles" : "original"}
-                  options={[
-                    { value: "original", label: t.iconStyleOriginal, preview: <IconStylePreview tiles={false} /> },
-                    { value: "tiles", label: t.iconStyleTiles, hint: t.iconStyleTilesHint, preview: <IconStylePreview tiles /> },
-                  ]}
-                  onChange={(style) => update({ iconTiles: style === "tiles" })}
+                  columns={2}
+                  value={config.iconTiles ? config.iconTileStyle ?? "light" : "original"}
+                  options={(
+                    [
+                      ["original", t.iconStyleOriginal, undefined],
+                      ["light", t.iconStyleLight, t.iconStyleLightHint],
+                      ["dark", t.iconStyleDark, undefined],
+                      ["tinted", t.iconStyleTinted, undefined],
+                    ] as const
+                  ).map(([value, label, hint]) => ({ value, label, hint, preview: <IconStylePreview style={value} tint={config.iconTint ?? ""} /> }))}
+                  onChange={(style) => update(style === "original" ? { iconTiles: false } : { iconTiles: true, iconTileStyle: style })}
                 />
+                <SubRow label={t.iconTint} open={Boolean(config.iconTiles) && config.iconTileStyle === "tinted"}>
+                  <TintSwatches
+                    value={config.iconTint ?? ""}
+                    auto={t.iconTintAuto}
+                    custom={t.iconTintCustom}
+                    onChange={(iconTint) => update({ iconTint })}
+                  />
+                </SubRow>
                 <SubRow label={t.iconTileColors} hint={t.iconTileColorsHint} open={Boolean(config.iconTiles)}>
                   {tileColorCount > 0 ? (
                     <button type="button" className="push" onClick={() => update({ iconTileColors: {} })}>

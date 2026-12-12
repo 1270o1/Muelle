@@ -313,6 +313,7 @@ const MERGE_SIDE: f32 = 0.25;
 const GROUP_LABEL_CHARS: usize = 48;
 
 const START_ID: &str = "muelle:start";
+const LAUNCHPAD_ID: &str = "muelle:launchpad";
 const WINDOW_ID_PREFIX: &str = "muelle:window:";
 const WINDOW_TITLE_CHARS: usize = 40;
 /// Fraction of a thumbnail slot covered by the app badge (see `scene`).
@@ -430,6 +431,8 @@ enum Role {
     /// Pinned apps gathered in one icon; a click unfolds them.
     Group,
     Start,
+    /// Opens the full-screen launcher.
+    Launchpad,
     /// A minimized window, shown as a live thumbnail.
     Window,
     Folder,
@@ -457,6 +460,7 @@ fn window_of(id: &str) -> Option<isize> {
 pub(crate) enum Outside {
     Open(String),
     OpenStart,
+    OpenLaunchpad,
     Activate(Vec<isize>),
     Minimize(Vec<isize>),
     EndTask(PreparedEndTask),
@@ -525,7 +529,11 @@ pub(crate) enum Outside {
 }
 
 /// The per-app tiles chosen by hand, when every icon is on a tile (#195).
-type IconTiles = std::collections::BTreeMap<String, String>;
+/// What every tile is made of, and the colors chosen for single ones.
+type IconTiles = (
+    crate::tiles::Style,
+    std::collections::BTreeMap<String, String>,
+);
 
 pub(crate) struct MenuRequest {
     gfx: Gfx,

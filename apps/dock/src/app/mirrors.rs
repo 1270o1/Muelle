@@ -632,6 +632,7 @@ impl App {
         Ok(match role {
             Role::App => self.click_app_on(id, Some(screen)),
             Role::Start => Some(Outside::OpenStart),
+            Role::Launchpad => Some(Outside::OpenLaunchpad),
             Role::Window => window_of(&id).and_then(|w| self.activating(vec![w])),
             Role::Folder | Role::PinnedFolder | Role::Trash | Role::Shortcuts => {
                 Some(Outside::Open(id))

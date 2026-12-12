@@ -40,7 +40,7 @@ mod search_worker;
 mod shell_work;
 mod strings;
 mod thumbnails;
-mod tiles;
+use muelle_shell::tiles;
 mod tray;
 mod usage;
 mod weather;
