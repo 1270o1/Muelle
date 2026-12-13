@@ -323,6 +323,8 @@ export const openReleaseNotes = (url: string) =>
   invoke<void>("open_release_notes", { url });
 /** Fixed project URL, opened only when the user asks. */
 export const openRepository = () => invoke<void>("open_repository");
+/** Version, Windows build, displays and settings without location or user name. */
+export const diagnostics = () => invoke<string>("diagnostics");
 export const locateWeather = (language: string) =>
   invoke<LocatedWeather>("locate_weather", { language });
 export const searchWeatherCities = (query: string, language: string) =>

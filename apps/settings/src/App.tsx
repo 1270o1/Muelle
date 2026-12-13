@@ -42,6 +42,7 @@ import {
   takeSettingsTarget,
   openReleaseNotes,
   openRepository,
+  diagnostics,
   pickClockTarget,
   pickFolder,
   saveConfig,
@@ -101,6 +102,7 @@ export function App() {
   const [updateState, setUpdateState] = useState<UpdateState>({ kind: "checking" });
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [projectError, setProjectError] = useState(false);
+  const [diagnosticsState, setDiagnosticsState] = useState<"" | "copied" | "error">("");
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const wallpaperRevision = useRef(0);
   /** "Later" hides the banner until Settings is opened again. */
@@ -294,6 +296,18 @@ export function App() {
 
   const showNotes = useCallback((info: UpdateInfo) => {
     if (info.notes) openReleaseNotes(info.notes).catch(logError("release notes"));
+  }, []);
+
+  // Built by the backend with the location and user name removed; the user
+  // decides where to paste it.
+  const copyDiagnostics = useCallback(() => {
+    diagnostics()
+      .then((text) => navigator.clipboard.writeText(text))
+      .then(() => setDiagnosticsState("copied"))
+      .catch((error) => {
+        logError("diagnostics")(error);
+        setDiagnosticsState("error");
+      });
   }, []);
 
   const showProject = useCallback(() => {
@@ -1271,6 +1285,18 @@ export function App() {
                       {t.updatesCheck}
                     </button>
                   )}
+                </Row>
+              </Card>
+              <Card>
+                <Row
+                  icon={<SettingIcon name="clipboard" />}
+                  label={t.diagnostics}
+                  hint={diagnosticsState === "copied" ? t.diagnosticsCopied
+                    : diagnosticsState === "error" ? t.diagnosticsError : t.diagnosticsHint}
+                >
+                  <button type="button" className="push" onClick={copyDiagnostics}>
+                    {t.diagnosticsCopy}
+                  </button>
                 </Row>
               </Card>
               <Card>

@@ -7,6 +7,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod diagnostics;
 mod navigation;
 mod search;
 mod wallpapers;
@@ -509,6 +510,7 @@ fn main() {
             install_update,
             open_release_notes,
             open_repository,
+            diagnostics::diagnostics,
             weather::locate_weather,
             weather_cities::search_weather_cities,
             weather::cancel_weather_location,
