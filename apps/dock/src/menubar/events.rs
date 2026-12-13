@@ -28,9 +28,10 @@ use crate::{
 };
 
 use super::{
-    Action, CLOCK_TIMER, HEIGHT, INPUT_EVERY_MS, INPUT_TIMER, Island, IslandAction, IslandSection,
-    Look, MONITOR_EVERY_MS, MONITOR_FIRST_MS, MONITOR_TIMER, MenuBar, NETWORK_TIMER, OFFLINE_GRACE,
-    SECONDS_TIMER, Status, TRACK_GAP, TRACK_GAP_TIMER, WIFI_CHANGED, accessory_readings,
+    Action, CLOCK_TIMER, HEIGHT, Hint, INPUT_EVERY_MS, INPUT_TIMER, Island, IslandAction,
+    IslandSection, Look, MONITOR_EVERY_MS, MONITOR_FIRST_MS, MONITOR_TIMER, MenuBar, NETWORK_TIMER,
+    OFFLINE_GRACE, SECONDS_TIMER, Status, TRACK_GAP, TRACK_GAP_TIMER, WIFI_CHANGED,
+    accessory_readings,
     controls::same_volume_indicator,
     island::{available_panel, toggle_panel, usage_moment},
 };
@@ -111,7 +112,9 @@ impl MenuBar {
 
     pub(super) fn apply_volume_reading(&mut self, gfx: &Gfx, volume: Option<Volume>) -> Result<()> {
         self.status.volume = volume;
-        if let Some(look) = &self.look
+        // The volume's hint shows the figure, so it redraws with each change.
+        if self.panel != Some(Island::Hint(Hint::Volume))
+            && let Some(look) = &self.look
             && same_volume_indicator(look.status.volume, volume)
         {
             if let Some(volume) = volume
@@ -230,7 +233,7 @@ impl MenuBar {
         let Some(mut look) = self.look.clone() else {
             return self.refresh(gfx);
         };
-        look.clock = super::clock::text(true);
+        look.clock = super::clock::text(look.widgets.clock_format, true);
         self.apply_look(gfx, look)
     }
 
@@ -714,7 +717,7 @@ impl MenuBar {
                 && self
                     .active_display
                     .is_some_and(|display| display != monitor.screen),
-            clock: super::clock::text(self.status.clock_seconds),
+            clock: super::clock::text(self.widgets.clock_format, self.status.clock_seconds),
             input,
             battery: system::battery(),
             status: self.status,

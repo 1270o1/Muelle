@@ -17,6 +17,8 @@ export type PlayerStyle = "classic" | "card";
 export type IslandPosition = "left" | "center" | "right";
 /** One capsule for every AI, or one each. */
 export type UsageGrouping = "together" | "capsules";
+/** What the menu bar clock shows. */
+export type ClockFormat = "full" | "day" | "time";
 /** How a quota's percentage is drawn. */
 export type UsageGauge = "classic" | "ring" | "border";
 export type GenieSpeed = "normal" | "fast" | "faster";
@@ -218,6 +220,11 @@ export interface Config {
   menuBarUsageGrouping?: UsageGrouping;
   /** "border" needs a capsule per AI; elsewhere it reads as "classic". */
   menuBarUsageGauge?: UsageGauge;
+  /** Size of the items on the right of the menu bar (icon font size). */
+  menuBarIconSize?: number;
+  menuBarIconSpacing?: number;
+  menuBarClockFormat?: ClockFormat;
+  menuBarClockSize?: number;
   /** The two AI spacings below apply; off, the bar keeps its own. */
   menuBarUsageManualSpacing?: boolean;
   /** Pixels between one AI and the next. */

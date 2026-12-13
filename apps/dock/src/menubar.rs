@@ -41,7 +41,8 @@ mod mascot_tests;
 
 use anyhow::Result;
 use muelle_config::{
-    IslandPosition, IslandStyle, Language, MenuBarIcon, PlayerStyle, UsageGauge, UsageGrouping,
+    ClockFormat, IslandPosition, IslandStyle, Language, MenuBarIcon, PlayerStyle, UsageGauge,
+    UsageGrouping,
 };
 use muelle_shell::{
     accessories::{Kind as AccessoryKind, Snapshot as AccessorySnapshot},
@@ -196,6 +197,7 @@ const PLAYER_CARD_WIDTH: f32 = 430.0;
 const LIBRARY_HEIGHT: f32 = 248.0;
 const NOTICE_WIDTH: f32 = 380.0;
 const NOTICE_HEIGHT: f32 = 46.0;
+const HINT_HEIGHT: f32 = 34.0;
 /// Row the card adds to switch between players, when there are several.
 const PLAYER_SOURCE_HEIGHT: f32 = 28.0;
 const PANEL_RADIUS: f32 = 18.0;
@@ -297,6 +299,11 @@ pub struct MenuBarWidgets {
     /// `(between AIs, inside one)` set by hand; `None` lays them out alone.
     pub usage_spacing: Option<(u8, u8)>,
     pub player_style: PlayerStyle,
+    /// Size and spacing of the items on the right, in logical pixels.
+    pub icon_size: u8,
+    pub icon_spacing: u8,
+    pub clock_format: ClockFormat,
+    pub clock_size: u8,
     /// Claude Code notices under the island.
     pub claude_notices: bool,
     pub island_merged: bool,
@@ -322,6 +329,10 @@ impl Default for MenuBarWidgets {
             usage_gauge: UsageGauge::Classic,
             usage_spacing: None,
             player_style: PlayerStyle::Classic,
+            icon_size: 15,
+            icon_spacing: 16,
+            clock_format: ClockFormat::Full,
+            clock_size: 13,
             claude_notices: false,
             island_merged: false,
         }
@@ -476,6 +487,7 @@ impl Look {
                 None => network_panel_height(self.status.network),
             },
             Some(Island::Notice) => NOTICE_HEIGHT,
+            Some(Island::Hint(_)) => HINT_HEIGHT,
             Some(Island::Usage) => self.usage_content_height(),
             None => 0.0,
         }
@@ -507,12 +519,22 @@ enum Island {
     /// The network menu under the network icon, as macOS shows its Wi-Fi
     /// menu: also opened from its icon only.
     Network,
+    /// A small label under an icon while the pointer rests on it.
+    Hint(Hint),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Hint {
+    /// The full date, under a clock that shows only the time.
+    Date,
+    Battery,
+    Volume,
 }
 
 impl Island {
     /// Whether it hangs under an icon of the bar rather than the island.
     fn hangs_from_icon(self) -> bool {
-        matches!(self, Island::Volume | Island::Network)
+        matches!(self, Island::Volume | Island::Network | Island::Hint(_))
     }
 }
 
