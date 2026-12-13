@@ -211,6 +211,9 @@ impl MenuBar {
             suppress_seek_release: false,
             pending_volume: None,
             volume_target: None,
+            wheel_remainder: 0.0,
+            wheel_level: None,
+            touchpad_at: None,
             volume_controls: None,
             progress_controls: None,
             progress_timer: false,
@@ -857,7 +860,7 @@ impl MenuBar {
         self.open_icon_panel(gfx, Island::Network)
     }
 
-    fn open_icon_panel(&mut self, gfx: &Gfx, island: Island) -> Result<()> {
+    pub(super) fn open_icon_panel(&mut self, gfx: &Gfx, island: Island) -> Result<()> {
         self.panel = Some(island);
         let mut track = TRACKMOUSEEVENT {
             cbSize: size_of::<TRACKMOUSEEVENT>() as u32,

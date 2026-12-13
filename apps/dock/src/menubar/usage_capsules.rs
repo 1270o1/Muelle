@@ -433,6 +433,7 @@ impl MenuBar {
                 bar_height,
                 (12.0 * look.scale).round(),
                 previous.is_some(),
+                false,
             );
         }
         Ok(())
