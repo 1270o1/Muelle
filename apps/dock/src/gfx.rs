@@ -60,8 +60,9 @@ use windows::{
             Direct2D::{
                 Common::{
                     D2D_RECT_F, D2D_SIZE_U, D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_BEZIER_SEGMENT,
-                    D2D1_COLOR_F, D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_END_CLOSED,
-                    D2D1_GRADIENT_STOP, D2D1_PIXEL_FORMAT,
+                    D2D1_COLOR_F, D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_BEGIN_HOLLOW,
+                    D2D1_FIGURE_END_CLOSED, D2D1_FIGURE_END_OPEN, D2D1_GRADIENT_STOP,
+                    D2D1_PIXEL_FORMAT,
                 },
                 D2D1_BITMAP_OPTIONS_NONE, D2D1_BITMAP_PROPERTIES1,
                 D2D1_BUFFER_PRECISION_8BPC_UNORM, D2D1_COLOR_INTERPOLATION_MODE_PREMULTIPLIED,
@@ -365,7 +366,33 @@ impl Gfx {
         height: f32,
         scale: f32,
     ) -> Result<CompositionSurfaceBrush> {
+        self.island_shape(width, height, scale, None)
+    }
+
+    /// The same silhouette as a line `line` wide along its sides and bottom,
+    /// just inside it: the edge of a grown notch that is not one solid colour.
+    pub fn island_outline(
+        &self,
+        width: f32,
+        height: f32,
+        scale: f32,
+        line: f32,
+    ) -> Result<CompositionSurfaceBrush> {
+        self.island_shape(width, height, scale, Some(line))
+    }
+
+    fn island_shape(
+        &self,
+        width: f32,
+        height: f32,
+        scale: f32,
+        line: Option<f32>,
+    ) -> Result<CompositionSurfaceBrush> {
         self.draw(width.ceil() as u32, height.ceil() as u32, |dc| {
+            // Half the line inwards, so none of it falls outside the surface.
+            let half = line.map_or(0.0, |line| line * 0.5);
+            let (width, height) = (width - 2.0 * half, height - half);
+            let at = |x: f32, y: f32| Vector2 { X: x + half, Y: y };
             let shoulder = (12.0 * scale).min(width / 5.0).min(height / 2.0);
             let corner = (22.0 * scale)
                 .min(width / 2.0 - shoulder)
@@ -375,76 +402,46 @@ impl Gfx {
                 let white = dc.CreateSolidColorBrush(&WHITE, None)?;
                 let shape = dc.GetFactory()?.CreatePathGeometry()?;
                 let sink = shape.Open()?;
-                sink.BeginFigure(Vector2 { X: 0.0, Y: 0.0 }, D2D1_FIGURE_BEGIN_FILLED);
-                sink.AddLine(Vector2 { X: width, Y: 0.0 });
+                // The outline leaves the top, at the screen's edge, open.
+                if line.is_some() {
+                    sink.BeginFigure(at(width, 0.0), D2D1_FIGURE_BEGIN_HOLLOW);
+                } else {
+                    sink.BeginFigure(at(0.0, 0.0), D2D1_FIGURE_BEGIN_FILLED);
+                    sink.AddLine(at(width, 0.0));
+                }
                 sink.AddBezier(&D2D1_BEZIER_SEGMENT {
-                    point1: Vector2 {
-                        X: width - shoulder,
-                        Y: 0.0,
-                    },
-                    point2: Vector2 {
-                        X: width - shoulder,
-                        Y: shoulder * 0.7,
-                    },
-                    point3: Vector2 {
-                        X: width - shoulder,
-                        Y: shoulder,
-                    },
+                    point1: at(width - shoulder, 0.0),
+                    point2: at(width - shoulder, shoulder * 0.7),
+                    point3: at(width - shoulder, shoulder),
                 });
-                sink.AddLine(Vector2 {
-                    X: width - shoulder,
-                    Y: height - corner,
-                });
+                sink.AddLine(at(width - shoulder, height - corner));
                 sink.AddBezier(&D2D1_BEZIER_SEGMENT {
-                    point1: Vector2 {
-                        X: width - shoulder,
-                        Y: height - corner * 0.35,
-                    },
-                    point2: Vector2 {
-                        X: width - shoulder - corner * 0.35,
-                        Y: height,
-                    },
-                    point3: Vector2 {
-                        X: width - shoulder - corner,
-                        Y: height,
-                    },
+                    point1: at(width - shoulder, height - corner * 0.35),
+                    point2: at(width - shoulder - corner * 0.35, height),
+                    point3: at(width - shoulder - corner, height),
                 });
-                sink.AddLine(Vector2 {
-                    X: shoulder + corner,
-                    Y: height,
-                });
+                sink.AddLine(at(shoulder + corner, height));
                 sink.AddBezier(&D2D1_BEZIER_SEGMENT {
-                    point1: Vector2 {
-                        X: shoulder + corner * 0.35,
-                        Y: height,
-                    },
-                    point2: Vector2 {
-                        X: shoulder,
-                        Y: height - corner * 0.35,
-                    },
-                    point3: Vector2 {
-                        X: shoulder,
-                        Y: height - corner,
-                    },
+                    point1: at(shoulder + corner * 0.35, height),
+                    point2: at(shoulder, height - corner * 0.35),
+                    point3: at(shoulder, height - corner),
                 });
-                sink.AddLine(Vector2 {
-                    X: shoulder,
-                    Y: shoulder,
-                });
+                sink.AddLine(at(shoulder, shoulder));
                 sink.AddBezier(&D2D1_BEZIER_SEGMENT {
-                    point1: Vector2 {
-                        X: shoulder,
-                        Y: shoulder * 0.7,
-                    },
-                    point2: Vector2 {
-                        X: shoulder,
-                        Y: 0.0,
-                    },
-                    point3: Vector2 { X: 0.0, Y: 0.0 },
+                    point1: at(shoulder, shoulder * 0.7),
+                    point2: at(shoulder, 0.0),
+                    point3: at(0.0, 0.0),
                 });
-                sink.EndFigure(D2D1_FIGURE_END_CLOSED);
+                sink.EndFigure(if line.is_some() {
+                    D2D1_FIGURE_END_OPEN
+                } else {
+                    D2D1_FIGURE_END_CLOSED
+                });
                 sink.Close()?;
-                dc.FillGeometry(&shape, &white, None);
+                match line {
+                    Some(line) => dc.DrawGeometry(&shape, &white, line, None),
+                    None => dc.FillGeometry(&shape, &white, None),
+                }
             }
             Ok(())
         })

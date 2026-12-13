@@ -218,29 +218,12 @@ pub(super) fn merged_surface(
             add_visual(c, &content, &masked.cast()?, 0.0, 0.0, width, total)?;
         }
 
-        // Hollow stroke along the sides and curved bottom so translucent themes
-        // never get double-tinted by a second filled silhouette.
-        let rim_host = c.CreateContainerVisual()?;
-        rim_host.SetSize(Vector2::new(glass_width, total))?;
-        rim_host.SetOffset(Vector3::new(inset, 0.0, 0.0))?;
-        let rim_clip = c.CreateRectangleGeometry()?;
-        rim_clip.SetSize(Vector2::new(glass_width, total))?;
-        rim_host.SetClip(&c.CreateGeometricClipWithGeometry(&rim_clip)?)?;
-        let rim_rect = c.CreateRoundedRectangleGeometry()?;
-        rim_rect.SetOffset(Vector2::new(line * 0.5, -corner))?;
-        rim_rect.SetSize(Vector2::new(
-            (glass_width - line).max(1.0),
-            (total + corner - line * 0.5).max(1.0),
-        ))?;
-        rim_rect.SetCornerRadius(Vector2::new(corner, corner))?;
-        let rim_shape = c.CreateSpriteShapeWithGeometry(&rim_rect)?;
-        rim_shape.SetStrokeBrush(&c.CreateColorBrushWithColor(theme.popup_border())?)?;
-        rim_shape.SetStrokeThickness(line)?;
-        let rim = c.CreateShapeVisual()?;
-        rim.SetSize(Vector2::new(glass_width, total))?;
-        rim.Shapes()?.Append(&rim_shape)?;
-        rim_host.Children()?.InsertAtTop(&rim)?;
-        content.InsertAtTop(&rim_host)?;
+        // Only a line along the edge, so translucent themes never get
+        // double-tinted by a second filled silhouette.
+        let rim = c.CreateMaskBrush()?;
+        rim.SetSource(&c.CreateColorBrushWithColor(theme.popup_border())?)?;
+        rim.SetMask(&gfx.island_outline(width, total, scale, line)?)?;
+        add_visual(c, &content, &rim.cast()?, 0.0, 0.0, width, total)?;
     }
 
     let inner = content_span(span, scale);

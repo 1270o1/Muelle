@@ -10,6 +10,7 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- The expanded notch keeps its curved top with every theme.
 - An option gives the expanded island the colour of the song's cover, as one
   solid shape with its curved top.
 - A Launchpad, chosen under Settings → Search → Search style: a full-screen grid
@@ -43,6 +44,7 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- La muesca expandida conserva su curva superior con cualquier tema.
 - Una opción hace que la isla expandida tome el color de la carátula, como una
   sola pieza sólida con su curva superior.
 - Un Launchpad, que se elige en Ajustes → Búsqueda → Estilo de búsqueda: una
