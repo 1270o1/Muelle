@@ -543,6 +543,8 @@ fn dock_geometry_only(previous: &Config, next: &Config) -> bool {
             // The icons' tiles change the Dock's pictures alone (#195).
             icon_tiles: next.icon_tiles,
             icon_tile_colors: next.icon_tile_colors.clone(),
+            icon_tile_style: next.icon_tile_style,
+            icon_tint: next.icon_tint.clone(),
             ..previous.clone()
         }
 }

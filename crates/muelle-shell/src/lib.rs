@@ -34,6 +34,7 @@ pub mod status;
 pub mod system;
 pub mod taskband;
 pub mod taskbar;
+pub mod tiles;
 pub mod tracker;
 pub mod updates;
 pub mod watch;

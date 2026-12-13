@@ -68,6 +68,10 @@ pub struct Config {
     /// Every Dock icon on the same rounded tile, tinted from the icon
     /// itself (issue #195). Off by default: the apps' own icons.
     pub icon_tiles: bool,
+    /// What those tiles are made of.
+    pub icon_tile_style: IconTileStyle,
+    /// The color of tinted tiles as `#rrggbb`; empty takes Windows' accent.
+    pub icon_tint: String,
     /// Tiles the user chose from an app's menu, by Dock id: `"#rrggbb"`, or
     /// `"none"` for the app's own icon. See `Config::icon_plate`.
     pub icon_tile_colors: std::collections::BTreeMap<String, String>,
@@ -281,6 +285,20 @@ pub struct Config {
 pub struct DockGroup {
     pub id: String,
     pub apps: Vec<String>,
+}
+
+/// What the icons' tiles are made of, on the Dock and in the launcher.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum IconTileStyle {
+    Dark,
+    /// Glass of one color.
+    Tinted,
+    /// Also what an unknown value from a newer version reads as (serde needs
+    /// this fallback last).
+    #[default]
+    #[serde(other)]
+    Light,
 }
 
 /// At most this many apps keep a tile chosen by hand (issue #195).
@@ -912,6 +930,8 @@ impl Default for Config {
             smart_hide: true,
             icon_size: 48,
             icon_tiles: false,
+            icon_tile_style: IconTileStyle::Light,
+            icon_tint: String::new(),
             icon_tile_colors: std::collections::BTreeMap::new(),
             dock_monitor: None,
             dock_all_displays: false,

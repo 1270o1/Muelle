@@ -8,8 +8,8 @@ use muelle_shell::{icons::IconImage, recycle_bin, tracker};
 use crate::{assets::fallback_name, strings::text};
 
 use super::{
-    App, Asset, GROUP_LABEL_CHARS, Role, START_ID, WINDOW_TITLE_CHARS, preferences::explorer_id,
-    shorten, window_of,
+    App, Asset, GROUP_LABEL_CHARS, LAUNCHPAD_ID, Role, START_ID, WINDOW_TITLE_CHARS,
+    preferences::explorer_id, shorten, window_of,
 };
 
 impl App {
@@ -134,7 +134,7 @@ impl App {
             } else {
                 ""
             };
-            let visual = if id == START_ID || window_of(id).is_some() {
+            let visual = if id == START_ID || id == LAUNCHPAD_ID || window_of(id).is_some() {
                 None
             } else {
                 self.icons.get(id, variant)
@@ -151,6 +151,27 @@ impl App {
                         icon: None,
                         label,
                         label_text: title,
+                        drawn_for: Vec::new(),
+                    },
+                );
+                continue;
+            }
+            if id == LAUNCHPAD_ID {
+                // On the same tile as the apps while they are on one.
+                let tiled = self.config.icon_tiles.then(|| {
+                    crate::tiles::launchpad(wanted, crate::tiles::Style::of(&self.config))
+                });
+                let icon = match tiled.flatten() {
+                    Some(image) => self.gfx.icon_brush(&image, wanted).ok(),
+                    None => self.gfx.launchpad_brush(wanted, 0.08).ok(),
+                };
+                let label = self.gfx.label_brush("Launchpad", scale, light, edge).ok();
+                self.assets.insert(
+                    id.clone(),
+                    Asset {
+                        icon,
+                        label,
+                        label_text: "Launchpad".to_owned(),
                         drawn_for: Vec::new(),
                     },
                 );
@@ -230,9 +251,12 @@ impl App {
 
     /// The per-app tiles, when every icon is on a tile (#195).
     pub(super) fn icon_tiles(&self) -> Option<super::IconTiles> {
-        self.config
-            .icon_tiles
-            .then(|| self.config.icon_tile_colors.clone())
+        self.config.icon_tiles.then(|| {
+            (
+                crate::tiles::Style::of(&self.config),
+                self.config.icon_tile_colors.clone(),
+            )
+        })
     }
 
     pub(super) fn assets_ready(&mut self) -> Result<()> {
@@ -275,8 +299,13 @@ fn retiled(
     after: Option<&super::IconTiles>,
 ) -> Option<std::collections::BTreeSet<String>> {
     let (before, after) = (before?, after?);
+    // Another style changes every tile.
+    if before.0 != after.0 {
+        return None;
+    }
     let lower = |tiles: &super::IconTiles| -> std::collections::BTreeMap<String, String> {
         tiles
+            .1
             .iter()
             .map(|(id, tile)| (id.to_lowercase(), tile.clone()))
             .collect()
@@ -310,7 +339,8 @@ fn tiled_icon(
         None => None,
     };
     let glyph = crate::tiles::Glyph::measure(image)?;
-    Some(crate::tiles::compose(image, &glyph, side, chosen))
+    let style = crate::tiles::Style::of(config);
+    Some(crate::tiles::compose(image, &glyph, side, chosen, style))
 }
 
 #[cfg(test)]
@@ -320,10 +350,11 @@ mod tests {
     #[test]
     fn a_color_chosen_redraws_that_icon_alone() {
         let tiles = |pairs: &[(&str, &str)]| -> super::super::IconTiles {
-            pairs
+            let colors = pairs
                 .iter()
                 .map(|(id, tile)| ((*id).to_owned(), (*tile).to_owned()))
-                .collect()
+                .collect();
+            (crate::tiles::Style::Light, colors)
         };
         let before = tiles(&[("A.exe", "#ff0000"), ("b.exe", "none")]);
         let after = tiles(&[("a.exe", "#ff0000"), ("c.exe", "#00ff00")]);

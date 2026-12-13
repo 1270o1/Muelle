@@ -9,7 +9,7 @@
 //! that color (Mail, Messages), and any other art keeps its colors on a white
 //! tile (Safari, Photos). Each tile is lit from above and casts a soft shadow.
 
-use muelle_shell::icons::IconImage;
+use crate::icons::IconImage;
 
 /// The tile's margin, as a fraction of the icon; the Start tile matches it
 /// while tiles are on.
@@ -39,6 +39,43 @@ pub const PALETTE: [[u8; 3]; 10] = [
     [0xff, 0x37, 0x5f],
 ];
 
+/// What the tiles are made of.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Style {
+    /// White and vivid tiles, lit from above.
+    #[default]
+    Light,
+    /// Near black tiles; a one color art keeps that color on them.
+    Dark,
+    /// Glass of this sRGB color, with the art in light shades of it.
+    Tinted([u8; 3]),
+}
+
+impl Style {
+    /// The tiles the settings ask for.
+    pub fn of(config: &muelle_config::Config) -> Self {
+        match config.icon_tile_style {
+            muelle_config::IconTileStyle::Light => Self::Light,
+            muelle_config::IconTileStyle::Dark => Self::Dark,
+            muelle_config::IconTileStyle::Tinted => Self::Tinted(
+                hex(&config.icon_tint)
+                    .or_else(crate::system::accent_color)
+                    .unwrap_or([10, 132, 255]),
+            ),
+        }
+    }
+}
+
+/// `#rrggbb` as red, green and blue.
+fn hex(text: &str) -> Option<[u8; 3]> {
+    let digits = text.strip_prefix('#').filter(|d| d.len() == 6)?;
+    let [_, r, g, b] = u32::from_str_radix(digits, 16).ok()?.to_be_bytes();
+    Some([r, g, b])
+}
+
+/// How much of what is behind a glass tile it hides.
+const GLASS: f32 = 0.55;
+
 /// What the tile reads from an icon's art.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Glyph {
@@ -51,6 +88,8 @@ pub struct Glyph {
     /// The art is drawn in one color (and white): its hue, for a white glyph
     /// on a tile of that color.
     single: Option<Hue>,
+    /// The art is all but white, so it needs a dark tile to be seen.
+    pale: bool,
     /// The color along the art's border, under art that is a tile.
     edge: [u8; 3],
 }
@@ -93,6 +132,7 @@ impl Glyph {
         let band = (art_width.min(art_height) / 24).max(step);
         let (mut sampled, mut opaque) = (0usize, 0usize);
         let (mut total, mut chromatic, mut dark) = (0.0f32, 0.0f32, 0.0f32);
+        let mut white = 0.0f32;
         let mut hues = [[0.0f32; 4]; HUE_BUCKETS];
         let (mut edge, mut edge_weight) = ([0.0f32; 3], 0.0f32);
         for y in (top..bottom).step_by(step) {
@@ -108,6 +148,9 @@ impl Glyph {
                 let cover = f32::from(pixel[3]) / 255.0;
                 let (straight, [lightness, a, b]) = pixel_lab(pixel);
                 total += cover;
+                if lightness > 0.85 && a.hypot(b) <= 0.05 {
+                    white += cover;
+                }
                 if a.hypot(b) > 0.05 {
                     chromatic += cover;
                     let angle = b.atan2(a).rem_euclid(std::f32::consts::TAU);
@@ -169,6 +212,7 @@ impl Glyph {
             bounds: [left, top, right, bottom].map(|value| value as u32),
             tiled,
             single,
+            pale: !tiled && white >= total * 0.9,
             edge,
         })
     }
@@ -188,6 +232,12 @@ impl Plate {
         bottom: [0.925, 0.0, -0.004],
     };
 
+    /// The tile of the dark style, in OKLab.
+    const DARK: Self = Self {
+        top: [0.35, 0.001, -0.008],
+        bottom: [0.21, 0.001, -0.006],
+    };
+
     /// The tile the art gets when the user chose none.
     fn automatic(glyph: &Glyph) -> Self {
         if glyph.tiled {
@@ -196,6 +246,9 @@ impl Plate {
                 top: flat,
                 bottom: flat,
             };
+        }
+        if glyph.pale {
+            return Self::DARK;
         }
         let Some(hue) = glyph.single else {
             return Self::WHITE;
@@ -230,9 +283,28 @@ impl Plate {
 
 /// `image` on its tile, `side` pixels square, premultiplied: on the color
 /// `chosen`, or on the one taken from the art when `None`.
-pub fn compose(image: &IconImage, glyph: &Glyph, side: u32, chosen: Option<[u8; 3]>) -> IconImage {
-    let plate = chosen.map_or_else(|| Plate::automatic(glyph), Plate::chosen);
-    let white = glyph.single.filter(|_| !plate.light());
+pub fn compose(
+    image: &IconImage,
+    glyph: &Glyph,
+    side: u32,
+    chosen: Option<[u8; 3]>,
+    style: Style,
+) -> IconImage {
+    let plate = match (chosen, style) {
+        (Some(color), _) => Plate::chosen(color),
+        (None, Style::Light) => Plate::automatic(glyph),
+        (None, Style::Dark) => Plate::DARK,
+        (None, Style::Tinted(tint)) => Plate::chosen(tint),
+    };
+    // A color picked by hand is shown as picked, whatever the style.
+    let style = if chosen.is_some() {
+        Style::Light
+    } else {
+        style
+    };
+    let white = glyph
+        .single
+        .filter(|_| style == Style::Light && !plate.light());
     let size = side as f32;
     let tile = size * (1.0 - 2.0 * INSET);
     let [left, top, right, bottom] = glyph.bounds;
@@ -253,6 +325,11 @@ pub fn compose(image: &IconImage, glyph: &Glyph, side: u32, chosen: Option<[u8; 
     if let Some(hue) = white {
         whiten(&mut pixels, hue);
     }
+    match style {
+        Style::Light => {}
+        Style::Dark => darken(&mut pixels, width, glyph.tiled),
+        Style::Tinted(tint) => tinten(&mut pixels, width, glyph.tiled, tint),
+    }
     let art = Art {
         pixels,
         width,
@@ -261,7 +338,55 @@ pub fn compose(image: &IconImage, glyph: &Glyph, side: u32, chosen: Option<[u8; 
         left: (side as i64 - width as i64) / 2,
         top: (side as i64 - height as i64) / 2,
     };
-    paint(side, Tile::new(size, tile), plate, Some(&art), true)
+    let glass = matches!(style, Style::Tinted(_));
+    paint(side, Tile::new(size, tile), plate, Some(&art), true, glass)
+}
+
+/// Launchpad's own icon on the tile of `style`, `side` pixels square: nine
+/// colored squares, which each style treats as it treats any app's art.
+pub fn launchpad(side: u32, style: Style) -> Option<IconImage> {
+    const COLOURS: [[u8; 3]; 9] = [
+        [0x4c, 0xd9, 0x64],
+        [0xff, 0xcc, 0x00],
+        [0xff, 0x95, 0x00],
+        [0x00, 0x78, 0xd4],
+        [0x8e, 0x8e, 0x93],
+        [0xff, 0x3b, 0x30],
+        [0x34, 0xc8, 0xf0],
+        [0xaf, 0x52, 0xde],
+        [0xff, 0x2d, 0x78],
+    ];
+    // Drawn larger than shown, so that scaling it to the tile keeps it sharp.
+    let size = side * 2;
+    let pane = size as f32 * 0.27;
+    let gap = size as f32 * 0.095;
+    let origin = (size as f32 - 3.0 * pane - 2.0 * gap) / 2.0;
+    let mut bgra = vec![0u8; (size * size * 4) as usize];
+    for (index, [r, g, b]) in COLOURS.into_iter().enumerate() {
+        let square = Tile::new(pane, pane);
+        let left = origin + (index % 3) as f32 * (pane + gap);
+        let top = origin + (index / 3) as f32 * (pane + gap);
+        for y in top as u32..((top + pane).ceil() as u32).min(size) {
+            for x in left as u32..((left + pane).ceil() as u32).min(size) {
+                let distance = square.distance(x as f32 + 0.5 - left, y as f32 + 0.5 - top);
+                let cover = (0.5 - distance).clamp(0.0, 1.0);
+                let part = |v: u8| to_byte(f32::from(v) / 255.0 * cover);
+                bgra[((y * size + x) * 4) as usize..][..4].copy_from_slice(&[
+                    part(b),
+                    part(g),
+                    part(r),
+                    to_byte(cover),
+                ]);
+            }
+        }
+    }
+    let art = IconImage {
+        width: size,
+        height: size,
+        bgra,
+    };
+    let glyph = Glyph::measure(&art)?;
+    Some(compose(&art, &glyph, side, None, style))
 }
 
 /// A small tile of `color` for a menu row, premultiplied.
@@ -272,6 +397,7 @@ pub fn swatch(color: [u8; 3], side: u32) -> IconImage {
         Tile::new(size, size - 2.0),
         Plate::chosen(color),
         None,
+        false,
         false,
     )
 }
@@ -296,9 +422,18 @@ impl Art {
 }
 
 /// The tile, lit from above, with `art` on it and its shadow under it.
-fn paint(side: u32, shape: Tile, plate: Plate, art: Option<&Art>, shadow: bool) -> IconImage {
+fn paint(
+    side: u32,
+    shape: Tile,
+    plate: Plate,
+    art: Option<&Art>,
+    shadow: bool,
+    glass: bool,
+) -> IconImage {
     let size = side as f32;
-    let light = plate.light();
+    let light = !glass && plate.light();
+    // Glass lets what is behind it through, but never through the art.
+    let solid = if glass { GLASS } else { 1.0 };
     let rim = (size / 72.0).max(1.0);
     let (drop, blur) = (size * 0.012, (size * 0.022).max(1.0));
     let mut bgra = vec![0u8; (side * side * 4) as usize];
@@ -321,7 +456,7 @@ fn paint(side: u32, shape: Tile, plate: Plate, art: Option<&Art>, shadow: bool) 
             let cover = (0.5 - distance).clamp(0.0, 1.0);
             let shade = if shadow && cover < 1.0 {
                 let below = shape.distance(px, py - drop);
-                0.26 * (1.0 - smoothstep(-blur, blur, below))
+                0.26 * solid * (1.0 - smoothstep(-blur, blur, below))
             } else {
                 0.0
             };
@@ -344,9 +479,19 @@ fn paint(side: u32, shape: Tile, plate: Plate, art: Option<&Art>, shadow: bool) 
             let ink = art.map_or([0.0; 4], |art| art.at(i64::from(x), i64::from(y)));
             let out = &mut bgra[((y * side + x) * 4) as usize..][..4];
             for (at, channel) in [(2, 0), (1, 1), (0, 2)] {
-                out[at] = to_byte((ink[channel] + color[channel] * (1.0 - ink[3])) * cover);
+                out[at] = to_byte((ink[channel] + color[channel] * (1.0 - ink[3]) * solid) * cover);
             }
-            out[3] = to_byte(cover + shade * (1.0 - cover));
+            // The bright rim of a glass tile.
+            let rimmed = if glass { 0.5 * edge } else { 0.0 };
+            if rimmed > 0.0 {
+                for channel in &mut out[..3] {
+                    let part = f32::from(*channel) / 255.0;
+                    *channel = to_byte(part + (cover - part) * rimmed);
+                }
+            }
+            let body = cover * (ink[3] + solid * (1.0 - ink[3]));
+            let body = body + (cover - body) * rimmed;
+            out[3] = to_byte(body + shade * (1.0 - cover));
         }
     }
     IconImage {
@@ -406,6 +551,176 @@ fn whiten(pixels: &mut [[f32; 4]], hue: Hue) {
         let lit = ((lightness - hue.lightness) / 0.25).clamp(0.0, 1.0);
         *pixel = [alpha * (1.0 - detail) * (1.0 - 0.3 * lit); 4];
     }
+}
+
+fn luma([r, g, b]: [f32; 3]) -> f32 {
+    0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+fn saturation([r, g, b]: [f32; 3]) -> f32 {
+    let high = r.max(g).max(b);
+    if high <= 0.0 {
+        0.0
+    } else {
+        (high - r.min(g).min(b)) / high
+    }
+}
+
+fn mix(a: [f32; 3], b: [f32; 3], t: f32) -> [f32; 3] {
+    std::array::from_fn(|i| a[i] + (b[i] - a[i]) * t)
+}
+
+fn apart(a: [f32; 3], b: [f32; 3]) -> f32 {
+    (a.iter().zip(b).map(|(x, y)| (x - y).powi(2)).sum::<f32>() / 3.0).sqrt()
+}
+
+/// A premultiplied pixel's straight color and opacity.
+fn straight([r, g, b, a]: [f32; 4]) -> ([f32; 3], f32) {
+    if a <= 0.0 {
+        ([0.0; 3], 0.0)
+    } else {
+        ([r, g, b].map(|c| (c / a).min(1.0)), a)
+    }
+}
+
+fn repaint(pixels: &mut [[f32; 4]], paint: impl Fn([f32; 3], f32) -> ([f32; 3], f32)) {
+    for pixel in pixels {
+        let (colour, alpha) = straight(*pixel);
+        let (colour, alpha) = paint(colour, alpha);
+        *pixel = [
+            colour[0] * alpha,
+            colour[1] * alpha,
+            colour[2] * alpha,
+            alpha,
+        ];
+    }
+}
+
+/// How much of a pixel is the picture rather than `back`, from 0 to 1.
+fn drawn(colour: [f32; 3], back: [f32; 3]) -> f32 {
+    smoothstep(0.08, 0.30, apart(colour, back))
+}
+
+/// The plain color behind the picture of art that is a tile of its own, when
+/// lifting it off leaves enough of a picture to be recognised.
+fn background(pixels: &[[f32; 4]], width: usize) -> Option<[f32; 3]> {
+    let width = width.max(1);
+    let height = pixels.len() / width;
+    // A ring just inside the sides, clear of rounded corners.
+    let (dx, dy) = (width / 10 + 1, height / 10 + 1);
+    if width <= 2 * dx || height <= 2 * dy {
+        return None;
+    }
+    let at = |x: usize, y: usize| straight(pixels[y * width + x]).0;
+    let ring: Vec<[f32; 3]> = (dx..width - dx)
+        .flat_map(|x| [at(x, dy), at(x, height - 1 - dy)])
+        .chain((dy..height - dy).flat_map(|y| [at(dx, y), at(width - 1 - dx, y)]))
+        .collect();
+    let mean: [f32; 3] =
+        std::array::from_fn(|i| ring.iter().map(|c| c[i]).sum::<f32>() / ring.len() as f32);
+    let near = ring.iter().filter(|&&c| apart(c, mean) < 0.16).count();
+    if near * 100 < ring.len() * 85 {
+        return None;
+    }
+    let (seen, kept) = pixels
+        .iter()
+        .map(|&p| straight(p))
+        .filter(|&(_, alpha)| alpha > 0.5)
+        .fold((0.0, 0.0), |(seen, kept), (colour, _)| {
+            (seen + 1.0, kept + drawn(colour, mean))
+        });
+    (kept > seen * 0.03 && kept < seen * 0.75).then_some(mean)
+}
+
+/// The art as it goes on a dark tile.
+fn darken(pixels: &mut [[f32; 4]], width: usize, tiled: bool) {
+    if tiled {
+        let Some(back) = background(pixels, width) else {
+            return repaint(pixels, |colour, alpha| (mix([0.0; 3], colour, 0.74), alpha));
+        };
+        if luma(back) < 0.22 {
+            // Dark already.
+            return;
+        }
+        let colourful = saturation(back) > 0.3;
+        return repaint(pixels, |colour, alpha| {
+            let part = drawn(colour, back);
+            // The color the edge pixels had before blending with the back.
+            let own: [f32; 3] = std::array::from_fn(|i| {
+                ((colour[i] - back[i] * (1.0 - part)) / part.max(0.25)).clamp(0.0, 1.0)
+            });
+            let neutral = saturation(own) < 0.18;
+            // A white picture takes the color its tile had, and black ink
+            // turns light.
+            let own = if neutral && colourful && luma(own) > 0.65 {
+                mix(back, [1.0; 3], (0.45 - luma(back)).max(0.0))
+            } else if neutral && luma(own) < 0.35 {
+                mix([1.0; 3], own, 0.15)
+            } else {
+                own
+            };
+            (own, alpha * part)
+        });
+    }
+    let (count, pale) = pixels
+        .iter()
+        .map(|&p| straight(p))
+        .filter(|&(_, alpha)| alpha > 0.5)
+        .fold((0.0, 0.0), |(n, pale), (colour, _)| {
+            (n + 1.0, pale + f32::from(luma(colour) > 0.4))
+        });
+    // A black logo would vanish into the tile. One with light parts shows by
+    // those, and turning its black light would hide them.
+    if pale < count * 0.04 {
+        repaint(pixels, |colour, alpha| {
+            if saturation(colour) < 0.25 {
+                (mix([1.0; 3], colour, 0.2), alpha)
+            } else {
+                (colour, alpha)
+            }
+        });
+    }
+}
+
+/// The art in light shades of `tint`.
+fn tinten(pixels: &mut [[f32; 4]], width: usize, tiled: bool, tint: [u8; 3]) {
+    let tint = tint.map(|c| f32::from(c) / 255.0);
+    let pale = mix(tint, [1.0; 3], 0.45);
+    if tiled && let Some(back) = background(pixels, width) {
+        return repaint(pixels, |colour, alpha| {
+            let part = drawn(colour, back);
+            (mix(pale, [1.0; 3], 0.4 + 0.6 * luma(colour)), alpha * part)
+        });
+    }
+    // The picture's own darkest and lightest, stretched to keep its detail.
+    let (low, high) = pixels
+        .iter()
+        .map(|&p| straight(p))
+        .filter(|&(_, alpha)| alpha > 0.5)
+        .map(|(colour, _)| luma(colour))
+        .fold((1.0_f32, 0.0_f32), |(low, high), v| {
+            (low.min(v), high.max(v))
+        });
+    let level = |colour| {
+        if high - low < 0.08 {
+            1.0
+        } else {
+            ((luma(colour) - low) / (high - low)).clamp(0.0, 1.0)
+        }
+    };
+    // Art that is a tile would hide the glass, so it lets more through.
+    let (dim, least) = if tiled {
+        (mix(tint, [0.0; 3], 0.3), 0.55)
+    } else {
+        (mix(tint, [1.0; 3], 0.3), 0.5)
+    };
+    let most = if tiled { 0.95 } else { 1.0 };
+    repaint(pixels, |colour, alpha| {
+        // The darker, the more the glass shows through, which keeps the
+        // light parts of a dark picture legible.
+        let v = level(colour);
+        (mix(dim, [1.0; 3], v), alpha * (least + (most - least) * v))
+    });
 }
 
 /// For each of `target` pixels along one side, the `source` pixels it reads
@@ -651,7 +966,7 @@ mod tests {
         let art = bar([0x0a, 0x84, 0xff]);
         let glyph = Glyph::measure(&art).ok_or("art")?;
         assert!(glyph.single.is_some());
-        let out = compose(&art, &glyph, 96, None);
+        let out = compose(&art, &glyph, 96, None, Style::Light);
         // The tile, above the glyph: a clear, vivid blue.
         let [b, g, r, a] = pixel(&out, 48, 12);
         assert_eq!(a, 255);
@@ -676,7 +991,7 @@ mod tests {
         });
         let glyph = Glyph::measure(&art).ok_or("art")?;
         assert!(glyph.single.is_none());
-        let out = compose(&art, &glyph, 96, None);
+        let out = compose(&art, &glyph, 96, None, Style::Light);
         assert!(pixel(&out, 48, 10)[..3].iter().all(|&c| c > 235));
         let [b, g, r, _] = pixel(&out, 36, 48);
         assert!(r > 220 && g < 90 && b < 90, "red stays red: {r} {g} {b}");
@@ -687,7 +1002,7 @@ mod tests {
     fn a_tile_has_clear_corners_a_soft_shadow_and_centered_art() -> Result<(), &'static str> {
         let art = bar([0xff, 0x30, 0x30]);
         let glyph = Glyph::measure(&art).ok_or("art")?;
-        let out = compose(&art, &glyph, 96, Some([0x3a, 0x3a, 0x3c]));
+        let out = compose(&art, &glyph, 96, Some([0x3a, 0x3a, 0x3c]), Style::Light);
         assert_eq!(
             (out.width, out.height, out.bgra.len()),
             (96, 96, 96 * 96 * 4)
@@ -714,7 +1029,7 @@ mod tests {
         });
         let glyph = Glyph::measure(&art).ok_or("art")?;
         assert!(glyph.tiled);
-        let out = compose(&art, &glyph, 64, None);
+        let out = compose(&art, &glyph, 64, None, Style::Light);
         let inside = pixel(&out, 32, 5);
         assert!(inside[3] > 200 && inside[1] > 120, "{inside:?}");
         assert_eq!(pixel(&out, 1, 1)[3], 0);
@@ -729,6 +1044,7 @@ mod tests {
             bounds: [0, 0, 10, 10],
             tiled: false,
             single: None,
+            pale: false,
             edge: [0; 3],
         };
         for side in [3, 7, 10, 23] {
@@ -753,7 +1069,7 @@ mod tests {
     /// a dark Dock: `muelle-tiles.bgra` in the temp folder (BGRA rows).
     #[test]
     #[ignore = "Reads real app icons and writes an image to the temp folder"]
-    fn native_contact_sheet_of_real_icons() -> anyhow::Result<()> {
+    fn native_contact_sheet_of_real_icons() -> Result<(), Box<dyn std::error::Error>> {
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
         // SAFETY: Initializes COM for this test thread; never uninitialized.
         let _ = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) };
@@ -769,15 +1085,15 @@ mod tests {
             "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App".to_owned(),
             "windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"
                 .to_owned(),
-            muelle_shell::recycle_bin::PARSING_NAME.to_owned(),
+            crate::recycle_bin::PARSING_NAME.to_owned(),
             r"C:\Windows\System32\cmd.exe".to_owned(),
         ];
-        let cache = muelle_shell::icon_cache::IconCache::default();
+        let cache = crate::icon_cache::IconCache::default();
         let icons: Vec<IconImage> = ids
             .iter()
             .filter_map(|id| {
-                let variant = if id == muelle_shell::recycle_bin::PARSING_NAME {
-                    muelle_shell::recycle_bin::EMPTY
+                let variant = if id == crate::recycle_bin::PARSING_NAME {
+                    crate::recycle_bin::EMPTY
                 } else {
                     ""
                 };
@@ -797,12 +1113,12 @@ mod tests {
             .iter()
             .map(Glyph::measure)
             .collect::<Option<Vec<_>>>()
-            .ok_or(anyhow::anyhow!("empty icon"))?;
+            .ok_or("empty icon")?;
         let measured = started.elapsed();
         let tiles: Vec<IconImage> = icons
             .iter()
             .zip(&glyphs)
-            .map(|(icon, glyph)| compose(icon, glyph, cell, None))
+            .map(|(icon, glyph)| compose(icon, glyph, cell, None, Style::Light))
             .collect();
         eprintln!(
             "{} tiles: measured in {measured:?}, composed in {:?}",
@@ -821,6 +1137,7 @@ mod tests {
                     bounds: [0, 0, icon.width, icon.height],
                     tiled: false,
                     single: None,
+                    pale: false,
                     edge: [0; 3],
                 };
                 let plain: Vec<u8> = resize(icon, &glyph, 96, 96)
@@ -848,5 +1165,57 @@ mod tests {
         std::fs::write(&path, sheet)?;
         eprintln!("{}x{} {}", width, height, path.display());
         Ok(())
+    }
+
+    #[test]
+    fn dark_and_glass_tiles_keep_the_art_legible() {
+        // A blue square with a white mark, as a tile of its own.
+        let art = image(64, |x, y| {
+            let inside = (20..44).contains(&x) && (20..44).contains(&y);
+            Some((if inside { [255; 3] } else { [0, 90, 220] }, 255))
+        });
+        let Some(glyph) = Glyph::measure(&art) else {
+            panic!("no picture");
+        };
+        let dark = compose(&art, &glyph, 64, None, Style::Dark);
+        let [b, g, r, a] = pixel(&dark, 10, 32);
+        assert!(a == 255 && r < 100 && g < 100 && b < 100, "a dark tile");
+        let [b, _, r, _] = pixel(&dark, 32, 32);
+        assert!(b > 180 && r < 100, "its color moved into the mark");
+        let glass = compose(&art, &glyph, 64, None, Style::Tinted([200, 40, 40]));
+        assert!(
+            pixel(&glass, 10, 32)[3] < 200,
+            "the tile lets light through"
+        );
+        let [b, g, r, a] = pixel(&glass, 32, 32);
+        assert!(a == 255 && r > 200 && g > 150 && b > 150, "a light mark");
+    }
+
+    #[test]
+    fn white_art_gets_a_dark_tile_to_show_on() {
+        // A white ring, as some apps' whole icon.
+        let art = image(64, |x, y| {
+            let far = (x as f32 - 32.0).hypot(y as f32 - 32.0);
+            (14.0..26.0).contains(&far).then_some(([255; 3], 255))
+        });
+        let Some(glyph) = Glyph::measure(&art) else {
+            panic!("no picture");
+        };
+        let tile = compose(&art, &glyph, 64, None, Style::Light);
+        assert!(pixel(&tile, 32, 32)[2] < 100, "a dark tile");
+        assert!(pixel(&tile, 46, 32)[2] > 200, "the white art on it");
+    }
+
+    #[test]
+    fn launchpads_icon_follows_the_style() {
+        let draw = |style| launchpad(64, style);
+        let (Some(light), Some(dark)) = (draw(Style::Light), draw(Style::Dark)) else {
+            panic!("no picture");
+        };
+        // Between the tile's edge and the first square.
+        assert!(pixel(&light, 7, 32)[2] > 200, "a light tile");
+        assert!(pixel(&dark, 7, 32)[2] < 100, "a dark tile");
+        let [b, g, r, _] = pixel(&dark, 32, 32);
+        assert!(r > 100 && g > 100 && b > 100, "its middle square");
     }
 }
