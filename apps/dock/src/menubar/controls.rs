@@ -16,8 +16,8 @@ use windows_numerics::Vector3;
 use crate::gfx::Gfx;
 
 use super::{
-    Island, IslandAction, LibraryDrag, LibraryViewport, MenuBar, PROGRESS_TIMER, SeekGesture, Span,
-    VOLUME_TIMER, VolumeTrack,
+    Action, Island, IslandAction, LibraryDrag, LibraryViewport, MenuBar, PROGRESS_TIMER,
+    SeekGesture, Span, VOLUME_TIMER, VolumeTrack,
 };
 
 impl MenuBar {
@@ -212,6 +212,9 @@ impl MenuBar {
             (point.x - self.bounds.left) as f32,
             (point.y - self.bounds.top) as f32,
         );
+        if self.scroll_volume_at(gfx, x, y, delta)? {
+            return Ok(true);
+        }
         if let Some(viewport) = &self.library_viewport {
             let (left, top, right, bottom) = viewport.bounds;
             if x >= left && x < right && y >= top && y < bottom {
@@ -226,6 +229,60 @@ impl MenuBar {
             return Ok(false);
         }
         self.scroll_usage(-f32::from(delta) / 120.0 * 48.0)
+    }
+
+    /// The wheel, or two fingers on a touchpad, over the speaker icon, the
+    /// volume capsule or the player's volume changes it without a click.
+    fn scroll_volume_at(&mut self, gfx: &Gfx, x: f32, y: f32, delta: i16) -> Result<bool> {
+        let bar = (self.bounds.bottom - self.bounds.top) as f32;
+        let on_icon = y >= 0.0
+            && y < bar
+            && self
+                .zones
+                .iter()
+                .any(|(left, right, action)| *action == Action::Sound && x >= *left && x < *right);
+        let on_panel = self.panel == Some(Island::Volume)
+            && y >= bar
+            && x >= self.panel_span.left
+            && x < self.panel_span.right;
+        let on_player = self.island_hits.iter().any(|hit| {
+            matches!(hit.action, IslandAction::Volume(_) | IslandAction::Mute) && hit.at(x, y)
+        });
+        if !(on_icon || on_panel || on_player) {
+            return Ok(false);
+        }
+        let Some(volume) = self.status.volume else {
+            return Ok(false);
+        };
+        // The capsule shows the level while it changes.
+        if on_icon && self.panel != Some(Island::Volume) {
+            self.open_volume_panel(gfx)?;
+        }
+        // Two fingers on a touchpad go the other way round from the wheel.
+        let delta = if from_touchpad(&mut self.touchpad_at, Instant::now(), delta) {
+            delta.saturating_neg()
+        } else {
+            delta
+        };
+        let change = wheel_percent(&mut self.wheel_remainder, delta);
+        if change == 0 {
+            return Ok(true);
+        }
+        // Count on from the last step: the system's notice may still be on its way.
+        let now = Instant::now();
+        let from = self
+            .wheel_level
+            .filter(|(at, _)| now.saturating_duration_since(*at) < Duration::from_millis(600))
+            .map_or(volume.percent, |(_, level)| level);
+        let level = (i32::from(from) + change).clamp(0, 100) as u8;
+        self.wheel_level = Some((now, level));
+        if let Some(audio) = &mut self.audio {
+            audio.set_percent(level)?;
+        }
+        if let Some(controls) = &mut self.volume_controls {
+            controls.paint(gfx, level)?;
+        }
+        Ok(true)
     }
 
     pub(super) fn scroll_library(&mut self, gfx: &Gfx, delta: f32) -> Result<bool> {
@@ -578,6 +635,30 @@ pub(super) fn primary_button_pressed() -> bool {
     }
 }
 
+/// Whole percents for a wheel movement, two per notch. Touchpads send small
+/// fractions of a notch, which add up in `remainder`.
+fn wheel_percent(remainder: &mut f32, delta: i16) -> i32 {
+    if *remainder * f32::from(delta) < 0.0 {
+        *remainder = 0.0;
+    }
+    *remainder += f32::from(delta) * 2.0 / 120.0;
+    let whole = remainder.trunc();
+    *remainder -= whole;
+    whole as i32
+}
+
+/// Windows reports both as a wheel. A mouse moves in whole notches and a
+/// precision touchpad in any amount; the whole ones inside a swipe are still
+/// the touchpad's.
+fn from_touchpad(seen: &mut Option<Instant>, now: Instant, delta: i16) -> bool {
+    let touchpad = delta % 120 != 0
+        || seen.is_some_and(|at| now.saturating_duration_since(at) < Duration::from_millis(300));
+    if touchpad {
+        *seen = Some(now);
+    }
+    touchpad
+}
+
 pub(super) fn volume_percent(span: VolumeTrack, x: f32, y: f32) -> u8 {
     let at = if span.horizontal { x } else { y };
     let length = span.end - span.start;
@@ -724,6 +805,27 @@ pub(super) fn pill_scroll_for_y(
 #[cfg(test)]
 mod library_scroll_tests {
     use super::*;
+
+    #[test]
+    fn a_swipe_is_told_apart_from_the_wheel() {
+        let start = Instant::now();
+        let later = |millis| start + Duration::from_millis(millis);
+        let mut seen = None;
+        assert!(!from_touchpad(&mut seen, start, 120));
+        assert!(from_touchpad(&mut seen, later(10), -34));
+        assert!(from_touchpad(&mut seen, later(20), -120));
+        assert!(!from_touchpad(&mut seen, later(900), -120));
+    }
+
+    #[test]
+    fn wheel_notches_and_touchpad_fractions_add_up_to_percents() {
+        let mut rest = 0.0;
+        assert_eq!(wheel_percent(&mut rest, 120), 2);
+        assert_eq!(wheel_percent(&mut rest, -120), -2);
+        let steps: i32 = (0..12).map(|_| wheel_percent(&mut rest, 10)).sum();
+        assert!((1..=2).contains(&steps), "{steps}");
+        assert_eq!(wheel_percent(&mut rest, -120), -2);
+    }
 
     #[test]
     fn virtual_window_bounds_large_libraries_to_small_slice() {

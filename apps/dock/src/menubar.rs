@@ -937,6 +937,12 @@ pub struct MenuBar {
     suppress_seek_release: bool,
     pending_volume: Option<u8>,
     volume_target: Option<u8>,
+    /// What the wheel has not yet turned into a whole percent, and the last
+    /// level it set.
+    wheel_remainder: f32,
+    wheel_level: Option<(Instant, u8)>,
+    /// The last movement of a touchpad over the volume.
+    touchpad_at: Option<Instant>,
     volume_controls: Option<VolumeControls>,
     progress_controls: Option<ProgressControls>,
     progress_timer: bool,
