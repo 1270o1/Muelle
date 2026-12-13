@@ -511,6 +511,7 @@ fn main() {
             open_release_notes,
             open_repository,
             diagnostics::diagnostics,
+            diagnostics::import_settings,
             weather::locate_weather,
             weather_cities::search_weather_cities,
             weather::cancel_weather_location,

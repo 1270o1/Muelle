@@ -325,6 +325,8 @@ export const openReleaseNotes = (url: string) =>
 export const openRepository = () => invoke<void>("open_repository");
 /** Version, Windows build, displays and settings without location or user name. */
 export const diagnostics = () => invoke<string>("diagnostics");
+/** Applies a pasted report or config.json; pinned and recent apps stay. */
+export const importSettings = (text: string) => invoke<Config>("import_settings", { text });
 export const locateWeather = (language: string) =>
   invoke<LocatedWeather>("locate_weather", { language });
 export const searchWeatherCities = (query: string, language: string) =>

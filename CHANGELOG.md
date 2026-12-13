@@ -25,7 +25,9 @@ copia la sección de la versión que se publica a la release de GitHub.
   Engine's included, blurred or sharp and dimmed to taste: Settings → Search.
 - Copy diagnostics, in Settings next to Updates: copies the Muelle version,
   Windows build, displays and settings, without your location or user name,
-  to paste into a bug report.
+  to paste into a bug report. Import settings takes such a report, or a
+  config.json, and applies its settings; pinned and recent apps stay, and the
+  previous settings are kept in config.json.before-import.
 
 ### Español
 
@@ -67,6 +69,9 @@ copia la sección de la versión que se publica a la release de GitHub.
 - Copiar diagnóstico, en Ajustes junto a Actualizaciones: copia la versión de
   Muelle, la compilación de Windows, las pantallas y los ajustes, sin tu
   ubicación ni tu nombre de usuario, para pegarlos en un reporte de error.
+  Importar ajustes toma un reporte así, o un config.json, y aplica sus ajustes;
+  las aplicaciones ancladas y recientes se mantienen y los ajustes anteriores
+  quedan en config.json.before-import.
 
 ## [0.1.38]
 

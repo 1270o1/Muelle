@@ -43,6 +43,7 @@ import {
   openReleaseNotes,
   openRepository,
   diagnostics,
+  importSettings,
   pickClockTarget,
   pickFolder,
   saveConfig,
@@ -103,6 +104,9 @@ export function App() {
   const [confirmingReset, setConfirmingReset] = useState(false);
   const [projectError, setProjectError] = useState(false);
   const [diagnosticsState, setDiagnosticsState] = useState<"" | "copied" | "error">("");
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState("");
+  const [importState, setImportState] = useState<"" | "done" | "empty" | "invalid" | "error">("");
   const [wallpaper, setWallpaper] = useState<string | null>(null);
   const wallpaperRevision = useRef(0);
   /** "Later" hides the banner until Settings is opened again. */
@@ -309,6 +313,24 @@ export function App() {
         setDiagnosticsState("error");
       });
   }, []);
+
+  // Saves any change still waiting first, so it cannot overwrite what was
+  // imported a moment later.
+  const runImport = useCallback(() => {
+    void flushSettings()
+      .then(() => importSettings(importText))
+      .then((imported) => {
+        setConfig(imported);
+        setImportText("");
+        setImportOpen(false);
+        setImportState("done");
+      })
+      .catch((error) => {
+        const code = String(error);
+        setImportState(code === "empty" || code === "invalid" ? code : "error");
+        if (code !== "empty" && code !== "invalid") logError("import settings")(error);
+      });
+  }, [flushSettings, importText]);
 
   const showProject = useCallback(() => {
     openRepository().then(() => setProjectError(false)).catch(() => setProjectError(true));
@@ -1298,6 +1320,34 @@ export function App() {
                     {t.diagnosticsCopy}
                   </button>
                 </Row>
+                <Row
+                  icon={<SettingIcon name="clipboard" />}
+                  label={t.importSettings}
+                  hint={importState === "done" ? t.importSettingsDone
+                    : importState === "empty" ? t.importSettingsEmpty
+                    : importState === "invalid" ? t.importSettingsInvalid
+                    : importState === "error" ? t.importSettingsError : t.importSettingsHint}
+                >
+                  <button type="button" className="push" onClick={() => { setImportOpen(!importOpen); setImportState(""); }}>
+                    {importOpen ? t.importSettingsCancel : t.importSettingsOpen}
+                  </button>
+                </Row>
+                <SubRow label={t.importSettingsPaste} open={importOpen} stacked>
+                  <div className="import-settings">
+                    <textarea
+                      className="text-input"
+                      rows={6}
+                      dir="ltr"
+                      spellCheck={false}
+                      aria-label={t.importSettingsPaste}
+                      value={importText}
+                      onChange={(event) => setImportText(event.target.value)}
+                    />
+                    <button type="button" className="push push-primary" disabled={!importText.trim()} onClick={runImport}>
+                      {t.importSettingsApply}
+                    </button>
+                  </div>
+                </SubRow>
               </Card>
               <Card>
                 <Row icon={<SettingIcon name="reset" />} label={t.reset} hint={confirmingReset ? t.resetConfirmHint : t.resetHint}>

@@ -151,6 +151,81 @@ pub(crate) fn report(version: &str) -> String {
     )
 }
 
+/// The settings in pasted text: the JSON block of a "Copy diagnostics"
+/// report, or a whole config.json. Values the report removed are left out,
+/// and `%USERPROFILE%` points at this computer's profile again.
+pub(crate) fn settings_from(
+    text: &str,
+    profile: Option<&str>,
+) -> Result<serde_json::Map<String, Value>, String> {
+    let text = text.trim().trim_start_matches('\u{feff}');
+    if text.is_empty() {
+        return Err("empty".into());
+    }
+    let json = match text.find("```json") {
+        Some(start) => {
+            let body = &text[start + "```json".len()..];
+            body.find("```").map_or(body, |end| &body[..end])
+        }
+        None => text,
+    };
+    let Ok(Value::Object(map)) = serde_json::from_str::<Value>(json.trim()) else {
+        return Err("invalid".into());
+    };
+    fn restore(value: Value, profile: Option<&str>) -> Value {
+        match value {
+            Value::String(text) => Value::String(match profile {
+                Some(profile) => text.replace("%USERPROFILE%", profile),
+                None => text,
+            }),
+            Value::Array(items) => {
+                Value::Array(items.into_iter().map(|v| restore(v, profile)).collect())
+            }
+            Value::Object(map) => Value::Object(
+                map.into_iter()
+                    .map(|(key, value)| {
+                        let key = match profile {
+                            Some(profile) => key.replace("%USERPROFILE%", profile),
+                            None => key,
+                        };
+                        (key, restore(value, profile))
+                    })
+                    .collect(),
+            ),
+            other => other,
+        }
+    }
+    Ok(map
+        .into_iter()
+        .filter(|(_, value)| value.as_str() != Some(REMOVED))
+        .map(|(key, value)| (key, restore(value, profile)))
+        .collect())
+}
+
+/// Applies pasted settings. Pinned apps, groups, folders and recents stay:
+/// they are this computer's, and Settings never writes them. The current
+/// file is copied to `config.json.before-import` first.
+#[tauri::command]
+pub async fn import_settings(text: String) -> Result<muelle_config::Config, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let profile = std::env::var("USERPROFILE").ok();
+        let patch = settings_from(&text, profile.as_deref())?;
+        let path = muelle_config::default_path();
+        if path.exists() {
+            std::fs::copy(&path, path.with_extension("json.before-import"))
+                .map_err(|_| "backup".to_owned())?;
+        }
+        let config = muelle_config::update_preferences(&path, patch).map_err(|error| {
+            muelle_shell::log::line(&format!("importar ajustes: {error}"));
+            "invalid".to_owned()
+        })?;
+        muelle_shell::dock_link::notify_config_changed();
+        Ok(config)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
 /// The report as text, for the front end to put on the clipboard.
 #[tauri::command]
 pub async fn diagnostics(app: tauri::AppHandle) -> Result<String, String> {
@@ -214,6 +289,31 @@ mod tests {
             assert!(!report.to_lowercase().contains(&user.to_lowercase()));
         }
         assert!(report.contains("**Windows:** Windows ") && report.contains("(primary)"));
+    }
+
+    #[test]
+    fn a_pasted_report_imports_its_settings_without_the_removed_values() -> Result<(), String> {
+        let report = "**Muelle:** 0.1.38\n<details><summary>config.json</summary>\n\n```json\n\
+            {\"iconSize\": 64, \"weatherLocation\": \"<removed>\", \
+             \"menuBarMusicFolder\": \"%USERPROFILE%\\\\Music\"}\n```\n\n</details>\n";
+        let settings = settings_from(report, Some(r"C:\Users\Ana"))?;
+        assert_eq!(settings.get("iconSize"), Some(&json!(64)));
+        assert!(!settings.contains_key("weatherLocation"));
+        assert_eq!(
+            settings.get("menuBarMusicFolder"),
+            Some(&json!(r"C:\Users\Ana\Music"))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_plain_config_imports_and_anything_else_is_refused() -> Result<(), String> {
+        let settings = settings_from("\u{feff}{\"dockPosition\": \"left\"}", None)?;
+        assert_eq!(settings.get("dockPosition"), Some(&json!("left")));
+        assert_eq!(settings_from("  ", None), Err("empty".to_owned()));
+        assert_eq!(settings_from("not json", None), Err("invalid".to_owned()));
+        assert_eq!(settings_from("[1, 2]", None), Err("invalid".to_owned()));
+        Ok(())
     }
 
     #[test]
