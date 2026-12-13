@@ -136,6 +136,8 @@
   "menuBarPlayerStyleCard": "Card",
   "menuBarIslandMerged": "Expand as one piece",
   "menuBarIslandMergedHint": "The island grows with its panel as one piece, matching your Muelle theme.",
+  "menuBarIslandCoverTint": "Song's colour",
+  "menuBarIslandCoverTintHint": "The expanded island takes the colour of the song's cover instead of the theme.",
   "menuBarIslandAiNotices": "Claude notices",
   "menuBarIslandAiNoticesHint": "Shows in the bar when Claude Code finishes or needs your answer, only while you are in another application, with a button to open it. Turning it on adds Muelle's hooks to Claude Code's settings (a backup is kept); turning it off removes them.",
   "musicVisualizer": "Music visualizer",

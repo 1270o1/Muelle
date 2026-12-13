@@ -136,6 +136,8 @@
   "menuBarPlayerStyleCard": "Карточка",
   "menuBarIslandMerged": "Раскрывать единым блоком",
   "menuBarIslandMergedHint": "Островок растёт вместе с панелью единым блоком и подстраивается под тему Muelle.",
+  "menuBarIslandCoverTint": "Цвет песни",
+  "menuBarIslandCoverTintHint": "Раскрытый остров принимает цвет обложки вместо темы.",
   "menuBarIslandAiNotices": "Уведомления Claude",
   "menuBarIslandAiNoticesHint": "Показывает в панели, когда Claude Code закончил или ждёт ответа, только если вы в другом приложении, с кнопкой, чтобы открыть его. При включении добавляет хуки Muelle в настройки Claude Code (сохраняется копия), при выключении удаляет их.",
   "musicVisualizer": "Визуализатор музыки",

@@ -136,6 +136,8 @@
   "menuBarPlayerStyleCard": "카드",
   "menuBarIslandMerged": "하나로 이어서 펼치기",
   "menuBarIslandMergedHint": "아일랜드가 패널과 하나로 이어져 커지며 Muelle 테마에 맞춰집니다.",
+  "menuBarIslandCoverTint": "노래 색상",
+  "menuBarIslandCoverTintHint": "확장된 아일랜드가 테마 대신 앨범 커버 색상을 사용합니다.",
   "menuBarIslandAiNotices": "Claude 알림",
   "menuBarIslandAiNoticesHint": "Claude Code가 작업을 마치거나 응답이 필요할 때, 다른 앱을 사용 중인 경우에만 막대에 알리고 여는 버튼을 보여줍니다. 켜면 Muelle의 훅을 Claude Code 설정에 추가하고(백업 보관), 끄면 제거합니다.",
   "musicVisualizer": "음악 비주얼라이저",

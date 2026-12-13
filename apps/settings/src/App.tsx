@@ -1184,6 +1184,17 @@ export function App() {
                       onChange={(menuBarIslandMerged) => update({ menuBarIslandMerged })}
                     />
                   </SubRow>
+                  <SubRow
+                    label={t.menuBarIslandCoverTint}
+                    hint={t.menuBarIslandCoverTintHint}
+                    open={islandShown}
+                  >
+                    <Toggle
+                      label={t.menuBarIslandCoverTint}
+                      checked={config.menuBarIslandCoverTint ?? false}
+                      onChange={(menuBarIslandCoverTint) => update({ menuBarIslandCoverTint })}
+                    />
+                  </SubRow>
                   <SubRow label={t.menuBarPlayerStyle} stacked open={playerShown}>
                     <VisualChoices<PlayerStyle>
                       label={t.menuBarPlayerStyle}

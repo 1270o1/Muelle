@@ -409,6 +409,7 @@ impl App {
             player_style: self.config.menu_bar_player_style,
             claude_notices: self.config.menu_bar_island_ai_notices,
             island_merged: self.config.menu_bar_island_merged,
+            island_cover_tint: self.config.menu_bar_island_cover_tint,
             usage_spacing: self.config.menu_bar_usage_manual_spacing.then_some((
                 self.config.menu_bar_usage_spacing.min(48),
                 self.config.menu_bar_usage_inner_spacing.min(24),

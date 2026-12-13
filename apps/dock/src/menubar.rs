@@ -300,6 +300,8 @@ pub struct MenuBarWidgets {
     /// Claude Code notices under the island.
     pub claude_notices: bool,
     pub island_merged: bool,
+    /// The grown notch in the cover's colour.
+    pub island_cover_tint: bool,
 }
 
 impl Default for MenuBarWidgets {
@@ -324,6 +326,7 @@ impl Default for MenuBarWidgets {
             player_style: PlayerStyle::Classic,
             claude_notices: false,
             island_merged: false,
+            island_cover_tint: false,
         }
     }
 }

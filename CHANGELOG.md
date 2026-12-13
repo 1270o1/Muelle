@@ -10,6 +10,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- An option gives the expanded island the colour of the song's cover, as one
+  solid shape with its curved top.
 - A Launchpad, chosen under Settings → Search → Search style: a full-screen grid
   of all apps with a search field, Pinned, Recommended, the user and the power
   button, opened from a new dock icon. Hold the left button, or right-click, on
@@ -41,6 +43,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- Una opción hace que la isla expandida tome el color de la carátula, como una
+  sola pieza sólida con su curva superior.
 - Un Launchpad, que se elige en Ajustes → Búsqueda → Estilo de búsqueda: una
   cuadrícula a pantalla completa con todas las aplicaciones, un campo de
   búsqueda, Ancladas, Recomendado, el usuario y el botón de encendido, abierta
