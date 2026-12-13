@@ -26,6 +26,7 @@ mod events;
 mod feedback;
 mod folders;
 mod groups;
+mod icon_tiles;
 mod input;
 mod lifecycle;
 mod menus;
@@ -34,6 +35,7 @@ mod preferences;
 mod previews;
 mod recent_dedup;
 mod rendering;
+mod status_menus;
 mod system_menu;
 mod tint;
 mod visibility;
@@ -347,6 +349,7 @@ const CMD_FOLDER_SORT_KIND: u32 = 27;
 const CMD_FOLDER_VIEW_GRID: u32 = 28;
 const CMD_FOLDER_VIEW_FAN: u32 = 29;
 const CMD_FOLDER_VIEW_LIST: u32 = 30;
+const CMD_ICON_COLOR: u32 = 31;
 const CMD_WINDOW: u32 = 100;
 /// Jump list entries start here, after any window command.
 const CMD_JUMP: u32 = 1000;
@@ -477,6 +480,11 @@ pub(crate) enum Outside {
     },
     /// Asks the user to pick a folder to pin to the dock (issue #176).
     PickPinnedFolder,
+    /// Windows' color dialog for a Dock item's tile (#195).
+    PickIconColor {
+        id: String,
+        initial: Option<[u8; 3]>,
+    },
     /// Starts an OLE drag out of a folder stack (issue #176).
     DragFile(String),
     InputMenu {
@@ -490,6 +498,13 @@ pub(crate) enum Outside {
         anchor: POINT,
         look: crate::appearance::Look,
         section: crate::menubar::IslandSection,
+    },
+    /// The speaker's or the battery's menu on the menu bar.
+    StatusMenu {
+        gfx: Gfx,
+        anchor: POINT,
+        look: crate::appearance::Look,
+        kind: crate::menubar::StatusMenu,
     },
     QuitDock,
     OpenSettings {
@@ -508,6 +523,9 @@ pub(crate) enum Outside {
     /// The menu under the menu bar's circle.
     SystemMenu(system_menu::Request),
 }
+
+/// The per-app tiles chosen by hand, when every icon is on a tile (#195).
+type IconTiles = std::collections::BTreeMap<String, String>;
 
 pub(crate) struct MenuRequest {
     gfx: Gfx,
@@ -561,6 +579,10 @@ enum MenuTarget {
         jump: Vec<jumplist::Target>,
     },
     Dock,
+    /// The colors of a Dock item's tile (#195).
+    IconColor {
+        id: String,
+    },
 }
 
 struct Asset {
@@ -648,6 +670,10 @@ struct StageKey {
     indicators: bool,
     /// The cards at the Dock's end, in order (`Config::dock_widgets`).
     widgets: Vec<muelle_config::DockWidget>,
+    /// The weather card without its place and conditions (#198).
+    weather_compact: bool,
+    /// Every icon on a tile, with the colors chosen by hand (#195).
+    tiles: Option<IconTiles>,
     entries: Vec<Entry>,
 }
 
@@ -810,6 +836,8 @@ pub(crate) struct App {
     /// Scale, theme, icon size and dock edge the assets were drawn for
     /// (labels point at their icon, so they depend on the edge).
     assets_for: Option<(f32, crate::appearance::Look, u32, DockEdge)>,
+    /// The tiles the assets were drawn with (`StageKey::tiles`).
+    tiles_for: Option<IconTiles>,
     placeholder: Option<CompositionSurfaceBrush>,
     remove_label: Option<LabelBrush>,
     config: Config,

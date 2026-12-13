@@ -29,6 +29,7 @@ mod notice;
 mod paint;
 mod panels;
 mod render;
+mod status_menu;
 mod usage_capsules;
 mod visibility;
 mod window;
@@ -85,6 +86,7 @@ use controls::media_time;
 use island::IslandGeometry;
 use network_panel::{network_panel_height, wifi_list_height};
 use paint::{rgba, usage_row_height};
+pub use status_menu::StatusMenu;
 
 // Logical pixels.
 const HEIGHT: f32 = 28.0;

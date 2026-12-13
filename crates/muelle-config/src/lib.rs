@@ -65,6 +65,12 @@ pub struct Config {
     pub smart_hide: bool,
     /// Icon side at rest, in logical pixels.
     pub icon_size: u32,
+    /// Every Dock icon on the same rounded tile, tinted from the icon
+    /// itself (issue #195). Off by default: the apps' own icons.
+    pub icon_tiles: bool,
+    /// Tiles the user chose from an app's menu, by Dock id: `"#rrggbb"`, or
+    /// `"none"` for the app's own icon. See `Config::icon_plate`.
+    pub icon_tile_colors: std::collections::BTreeMap<String, String>,
     pub magnification: bool,
     /// Side of the icon under the cursor, in logical pixels.
     pub magnified_size: u32,
@@ -198,6 +204,10 @@ pub struct Config {
     pub accessory_battery: bool,
     /// Weather card; enabled by default.
     pub weather: bool,
+    /// A shorter weather card along the bottom: the degrees and the sky,
+    /// without the place and the conditions (issue #198). A side Dock always
+    /// draws it compact.
+    pub weather_compact: bool,
     /// The time and date in the Dock, beside the weather (issue #159). Off
     /// by default: the menu bar already shows them.
     pub dock_clock: bool,
@@ -271,6 +281,38 @@ pub struct Config {
 pub struct DockGroup {
     pub id: String,
     pub apps: Vec<String>,
+}
+
+/// At most this many apps keep a tile chosen by hand (issue #195).
+pub const MAX_ICON_TILE_COLORS: usize = 512;
+
+/// A tile chosen for one Dock item (issue #195).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum IconPlate {
+    /// The tile in this sRGB color.
+    Color([u8; 3]),
+    /// The item's own icon, without a tile.
+    None,
+}
+
+impl IconPlate {
+    /// Reads `"#rrggbb"` or `"none"`, as `icon_tile_colors` stores them.
+    pub fn parse(value: &str) -> Option<Self> {
+        if value.eq_ignore_ascii_case("none") {
+            return Some(Self::None);
+        }
+        let hex = value.strip_prefix('#').filter(|hex| hex.len() == 6)?;
+        let channel = |at: usize| u8::from_str_radix(hex.get(at..at + 2)?, 16).ok();
+        Some(Self::Color([channel(0)?, channel(2)?, channel(4)?]))
+    }
+
+    /// How `icon_tile_colors` stores it.
+    pub fn stored(self) -> String {
+        match self {
+            Self::Color([red, green, blue]) => format!("#{red:02x}{green:02x}{blue:02x}"),
+            Self::None => "none".to_owned(),
+        }
+    }
 }
 
 /// How a pinned dock folder displays its contents when clicked (issue #176).
@@ -723,6 +765,14 @@ impl Config {
         }
     }
 
+    /// The tile the user chose for the Dock item `id`, if any.
+    pub fn icon_plate(&self, id: &str) -> Option<IconPlate> {
+        self.icon_tile_colors
+            .iter()
+            .find(|(key, _)| key.eq_ignore_ascii_case(id))
+            .and_then(|(_, value)| IconPlate::parse(value))
+    }
+
     /// Either policy needs a reveal strip and leaves maximized windows the full work area.
     pub fn hides_automatically(&self) -> bool {
         self.auto_hide || self.smart_hide
@@ -762,6 +812,18 @@ impl Config {
         self.magnified_size = self
             .magnified_size
             .clamp(self.icon_size, MAX_MAGNIFIED_SIZE);
+        self.icon_tile_colors = self
+            .icon_tile_colors
+            .into_iter()
+            .filter(|(id, value)| {
+                !id.trim().is_empty()
+                    && id.len() <= 1024
+                    && !id.chars().any(char::is_control)
+                    && IconPlate::parse(value).is_some()
+            })
+            .map(|(id, value)| (id, value.to_ascii_lowercase()))
+            .take(MAX_ICON_TILE_COLORS)
+            .collect();
         self.shortcuts_folder = self
             .shortcuts_folder
             .map(|folder| folder.trim().to_owned())
@@ -849,6 +911,8 @@ impl Default for Config {
             auto_hide: false,
             smart_hide: true,
             icon_size: 48,
+            icon_tiles: false,
+            icon_tile_colors: std::collections::BTreeMap::new(),
             dock_monitor: None,
             dock_all_displays: false,
             dock_apps: DockApps::All,
@@ -905,6 +969,7 @@ impl Default for Config {
             menu_bar_icon_file: None,
             accessory_battery: false,
             weather: true,
+            weather_compact: false,
             dock_clock: false,
             dock_widget_order: DockWidget::ALL.to_vec(),
             weather_temperature_unit: WeatherTemperatureUnit::Celsius,
@@ -1937,6 +2002,29 @@ mod tests {
     }
 
     #[test]
+    fn icon_tiles_are_off_and_keep_only_valid_choices() {
+        let config: Config = serde_json::from_str(
+            r##"{"iconTiles":true,"iconTileColors":{"a.exe":"#3478F6","b.exe":"none","c.exe":"blue","":"#000000","d.exe":"#12345"}}"##,
+        )
+        .unwrap_or_default();
+        assert!(!Config::default().icon_tiles);
+        let config = config.sanitized();
+        assert!(config.icon_tiles);
+        assert_eq!(config.icon_tile_colors.len(), 2);
+        assert_eq!(
+            config.icon_plate("A.EXE"),
+            Some(IconPlate::Color([0x34, 0x78, 0xf6]))
+        );
+        assert_eq!(config.icon_plate("b.exe"), Some(IconPlate::None));
+        assert_eq!(config.icon_plate("c.exe"), None);
+        assert_eq!(IconPlate::Color([0x34, 0x78, 0xf6]).stored(), "#3478f6");
+        assert_eq!(
+            IconPlate::parse(&IconPlate::None.stored()),
+            Some(IconPlate::None)
+        );
+    }
+
+    #[test]
     fn sanitized_should_clamp_icon_size() {
         let config = Config {
             icon_size: 500,
@@ -2038,6 +2126,8 @@ mod tests {
         use DockWidget::{Clock, Weather};
         let read = |json: &str| serde_json::from_str::<Config>(json).unwrap_or_default();
         assert!(!Config::default().dock_clock);
+        assert!(!read("{}").weather_compact);
+        assert!(read(r#"{"weatherCompact":true}"#).weather_compact);
         assert_eq!(read("{}").dock_widgets(), [Weather]);
         assert_eq!(
             read(r#"{"dockClock":true}"#).dock_widgets(),

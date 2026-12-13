@@ -31,6 +31,61 @@ copia la sección de la versión que se publica a la release de GitHub.
   Al pulsar una red guardada o abierta se conecta; una red protegida nueva
   abre la lista de Windows para pedir su contraseña. Antes el icono abría la
   lista de Windows al pie de la pantalla.
+## [0.1.38]
+
+### English
+
+- Right-click the menu bar's speaker to choose where the sound goes and which
+  microphone records, as the taskbar's sound flyout did: useful when Windows
+  does not switch to headphones by itself.
+- Click the menu bar's battery to choose Windows' power mode (best power
+  efficiency, balanced or best performance), as the taskbar's battery flyout
+  did on Windows 10. With a power plan other than Balanced, where Windows
+  offers no modes, it opens the battery settings as before.
+- Uniform icons, as on macOS: every app, folder and the Trash can sit on the
+  same rounded tile as Start, lit from above with a soft shadow, the art
+  centered and sized alike (Settings → Dock → Icon style). Art in one color
+  becomes a white glyph on a vivid tile of that color; any other art keeps
+  its colors on a white tile; icons that are already a square fill their
+  tile instead of being framed. Right-click an icon → Icon color to pick
+  another color, any color, or no tile for that app. Choosing a color
+  redraws that icon alone (#195).
+- The weather card in the Dock can be compact: only the temperature and the
+  sky, in a shorter card (Settings → Dock → Weather → Compact). A side Dock
+  already drew it compact (#198).
+- On Windows 10, the menu bar's clock opens the calendar again, as the
+  taskbar's clock does, instead of the Action Center (#198).
+- Fixed on Windows 10: clicking a folder added with "Add folder to Dock"
+  showed nothing in the grid view, because its scroll area used a Windows 11
+  clip (#202).
+
+### Español
+
+- Clic derecho en el altavoz de la barra superior para elegir por dónde sale
+  el sonido y qué micrófono graba, como en el panel de sonido de la barra de
+  tareas: útil cuando Windows no cambia solo a los auriculares.
+- Clic en la batería de la barra superior para elegir el modo de energía de
+  Windows (máxima eficiencia, equilibrado o máximo rendimiento), como en el
+  panel de batería de la barra de tareas de Windows 10. Con un plan de
+  energía que no sea Equilibrado, donde Windows no ofrece modos, abre la
+  configuración de batería como antes.
+- Iconos uniformes, como en macOS: cada app, carpeta y la Papelera pueden ir
+  sobre el mismo fondo redondeado que Inicio, iluminado desde arriba y con
+  una sombra suave, con el dibujo centrado y del mismo tamaño (Ajustes → Dock
+  → Estilo de los iconos). Un dibujo de un solo color pasa a ser un glifo
+  blanco sobre un fondo vivo de ese color; cualquier otro conserva sus
+  colores sobre un fondo blanco; los iconos que ya son un cuadrado llenan su
+  fondo en vez de quedar enmarcados. Clic derecho en un icono → Color del
+  icono para elegir otro color, cualquiera, o ningún fondo para esa app.
+  Elegir un color redibuja solo ese icono (#195).
+- La tarjeta del tiempo en el Dock puede ser compacta: solo la temperatura y
+  el cielo, en una tarjeta más corta (Ajustes → Dock → Clima → Compacto). En
+  un Dock lateral ya se dibujaba compacta (#198).
+- En Windows 10, el reloj de la barra superior vuelve a abrir el calendario,
+  como el de la barra de tareas, en vez del Centro de actividades (#198).
+- Corregido en Windows 10: al hacer clic en una carpeta añadida con «Añadir
+  carpeta al Dock» no aparecía nada en la vista de cuadrícula, porque su zona
+  de desplazamiento usaba un recorte de Windows 11 (#202).
 
 ## [0.1.37]
 

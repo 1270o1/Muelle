@@ -38,6 +38,8 @@ export type DockDensity = "compact" | "normal" | "spacious";
 export type DockAutoHideSpeed = "smooth" | "normal" | "fast";
 /** View of the existing two settings; saved atomically as a mutually exclusive pair. */
 export type DockHidingMode = "visible" | "automatic" | "intelligent";
+/** The Dock's icons as they are, or each on the same tile (`iconTiles`). */
+export type IconStyle = "original" | "tiles";
 /** `auto` follows Windows' light or dark mode. */
 export type Appearance =
   | "auto"
@@ -140,6 +142,11 @@ export interface Config {
   /** Space between the dock and maximized windows; 0 lets them touch. */
   dockWindowGap?: number;
   dockDensity: DockDensity;
+  /** Every app, folder and the Trash on the same rounded tile (#195). */
+  iconTiles?: boolean;
+  /** Tiles chosen by hand from an icon's menu: `#rrggbb`, or `none` to keep
+   * that icon as it is. Keyed by the Dock item's id. */
+  iconTileColors?: Record<string, string>;
   dockAutoHideSpeed: DockAutoHideSpeed;
   showStart: boolean;
   showTrash: boolean;
@@ -172,6 +179,8 @@ export interface Config {
   menuBarClockTarget: string | null;
   accessoryBattery: boolean;
   weather?: boolean;
+  /** A shorter weather card: the degrees and the sky only (issue #198). */
+  weatherCompact?: boolean;
   /** The time and date in the Dock, beside the weather (issue #159). */
   dockClock?: boolean;
   /** The cards' order, as dragged in the Dock. */

@@ -30,6 +30,10 @@ use super::{
     window_id,
 };
 
+/// How long a dock that came out for a minimize stays after the genie has
+/// landed, so the window is seen arriving in it.
+const MINIMIZE_PEEK_HOLD: f32 = 0.8;
+
 fn record_created_window(pending: &mut Vec<isize>, hwnd: isize) {
     if hwnd == 0 || pending.len() >= MAX_PENDING_CREATED || pending.contains(&hwnd) {
         return;
@@ -340,7 +344,27 @@ impl App {
         // here held the genie on its stand-in (issue #120).
         self.refresh_dock()?;
         self.aim_flights();
-        Ok(())
+        self.peek_for_minimize(hwnd)
+    }
+
+    /// As on macOS, a hidden dock comes out to take in a window minimized on
+    /// its display, then hides again once the genie has landed.
+    fn peek_for_minimize(&mut self, hwnd: isize) -> Result<()> {
+        let flight = self.flights.iter().find(|flight| flight.hwnd == hwnd);
+        let screen = flight.map(Flight::screen).or_else(|| window_screen(hwnd));
+        let on_dock_display = self
+            .stage
+            .as_ref()
+            .is_some_and(|stage| Some(stage.key.screen) == screen);
+        if !on_dock_display {
+            return Ok(());
+        }
+        let landing = if flight.is_some() {
+            self.config.genie_speed.seconds()
+        } else {
+            0.0
+        };
+        self.peek_for_attention(landing + MINIMIZE_PEEK_HOLD)
     }
 
     /// Live thumbnails exist only for minimized windows shown in the dock:
@@ -848,10 +872,24 @@ impl App {
             self.windows.iter().map(|window| window.app_id.as_str()),
             now,
         );
+        let explorer = explorer_id();
+        let pin_explorer = self.config.pin_explorer;
+        let icons = &self.icons;
+        let names = &self.names;
         let mut changed = refined
-            | self
-                .roster
-                .sync(self.windows.iter().map(|window| window.app_id.as_str()));
+            | self.roster.sync_with_recent(
+                self.windows.iter().map(|window| window.app_id.as_str()),
+                |closed_id| {
+                    if !pin_explorer && closed_id == explorer {
+                        return false;
+                    }
+                    let name = icons
+                        .peek(closed_id, "")
+                        .map(|visual| visual.name.as_str())
+                        .or_else(|| names.get(closed_id).map(String::as_str));
+                    super::recent_dedup::should_remember_recent(closed_id, name)
+                },
+            );
         // A window first seen before its profile properties were ready must
         // not leave a second, generic browser icon in the recent-app section.
         for window in &self.windows {
@@ -861,7 +899,7 @@ impl App {
         }
         changed |= self.prune_duplicate_recent(now);
         if !self.config.pin_explorer {
-            self.roster.forget_recent(&explorer_id());
+            changed |= self.roster.forget_recent(&explorer);
         }
         if refined || self.roster.recent() != recent_before.as_slice() {
             save_settings(&self.roster, &self.config);
