@@ -298,6 +298,8 @@ pub struct MenuBarWidgets {
     pub usage_gauge: UsageGauge,
     /// `(between AIs, inside one)` set by hand; `None` lays them out alone.
     pub usage_spacing: Option<(u8, u8)>,
+    pub usage_weekly: bool,
+    pub usage_percent: bool,
     pub player_style: PlayerStyle,
     /// Size and spacing of the items on the right, in logical pixels.
     pub icon_size: u8,
@@ -328,6 +330,8 @@ impl Default for MenuBarWidgets {
             usage_grouping: UsageGrouping::Together,
             usage_gauge: UsageGauge::Classic,
             usage_spacing: None,
+            usage_weekly: false,
+            usage_percent: true,
             player_style: PlayerStyle::Classic,
             icon_size: 15,
             icon_spacing: 16,

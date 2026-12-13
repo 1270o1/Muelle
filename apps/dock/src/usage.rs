@@ -98,6 +98,19 @@ impl ProviderUsage {
         }
     }
 
+    /// What the menu bar says: the current limit and, if asked, the weekly one.
+    pub fn bar_text(&self, weekly: bool) -> String {
+        let text = self.compact_text();
+        let week = self
+            .main_window()
+            .filter(|_| weekly)
+            .and_then(|_| self.windows.iter().skip(1).find(|w| w.minutes == 10_080));
+        match week {
+            Some(week) => format!("{text} · {}%", week.used_percent),
+            None => text,
+        }
+    }
+
     pub fn main_window(&self) -> Option<&Window> {
         self.windows
             .first()

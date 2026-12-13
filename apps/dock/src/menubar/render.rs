@@ -1022,9 +1022,14 @@ impl MenuBar {
                             groups.as_deref().unwrap_or_default(),
                             between,
                         )?,
-                        _ if look.widgets.usage_gauge == UsageGauge::Ring => {
-                            draw_ring_usage(gfx, &content, geometry, compact_height, &providers)?
-                        }
+                        _ if look.widgets.usage_gauge == UsageGauge::Ring => draw_ring_usage(
+                            gfx,
+                            &content,
+                            geometry,
+                            compact_height,
+                            &providers,
+                            look.widgets.usage_percent,
+                        )?,
                         IslandStyle::Notch => {
                             draw_compact_usage(gfx, &content, geometry, compact_height, &providers)?
                         }

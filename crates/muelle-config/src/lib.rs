@@ -198,6 +198,10 @@ pub struct Config {
     pub menu_bar_usage_spacing: u8,
     /// Space between a plan's percentage and its ring or logo.
     pub menu_bar_usage_inner_spacing: u8,
+    /// The weekly limit beside each AI's current one in the menu bar.
+    pub menu_bar_usage_weekly: bool,
+    /// Percentages beside each AI in the menu bar; without them, only logos.
+    pub menu_bar_usage_percent: bool,
     pub menu_bar_player_style: PlayerStyle,
     /// Size of the icons and percentages on the right of the menu bar: the
     /// icon font size in logical pixels.
@@ -999,6 +1003,8 @@ impl Default for Config {
             menu_bar_usage_manual_spacing: false,
             menu_bar_usage_spacing: 16,
             menu_bar_usage_inner_spacing: 6,
+            menu_bar_usage_weekly: false,
+            menu_bar_usage_percent: true,
             menu_bar_player_style: PlayerStyle::Classic,
             menu_bar_icon_size: 15,
             menu_bar_icon_spacing: 16,

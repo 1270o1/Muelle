@@ -10,6 +10,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- AI usage can show the weekly limit in the bar, or hide the percentages; the
+  panel draws a bar for the weekly limit too.
 - The card player shows its source switcher on top.
 - Some Bluetooth headphones report their battery in a different place from
   other devices: it is now read there too, so it shows.
@@ -57,6 +59,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- El uso de IA puede mostrar en la barra el límite semanal u ocultar los
+  porcentajes; el panel dibuja también la barra del límite semanal.
 - La tarjeta del reproductor muestra arriba el cambio de aplicación.
 - Algunos audífonos Bluetooth informan su batería en un lugar distinto al de
   otros dispositivos: ahora también se lee allí, y ya aparece.

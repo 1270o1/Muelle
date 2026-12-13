@@ -220,6 +220,10 @@ export interface Config {
   menuBarUsageGrouping?: UsageGrouping;
   /** "border" needs a capsule per AI; elsewhere it reads as "classic". */
   menuBarUsageGauge?: UsageGauge;
+  /** The weekly AI limit beside the current one in the bar. */
+  menuBarUsageWeekly?: boolean;
+  /** Percentages beside each AI in the bar; off, only the logos. */
+  menuBarUsagePercent?: boolean;
   /** Size of the items on the right of the menu bar (icon font size). */
   menuBarIconSize?: number;
   menuBarIconSpacing?: number;

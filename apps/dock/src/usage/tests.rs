@@ -80,6 +80,8 @@ fn opencode_only_shows_measured_go_quotas_for_a_running_client() {
     assert!(snapshot.visible_providers(active).has(Provider::OpenCode));
     assert_eq!(Provider::OpenCode.name(), "OpenCode Go");
     assert_eq!(snapshot.get(Provider::OpenCode).compact_text(), "15%");
+    assert_eq!(snapshot.get(Provider::OpenCode).bar_text(false), "15%");
+    assert_eq!(snapshot.get(Provider::OpenCode).bar_text(true), "15% · 35%");
     assert_eq!(snapshot.get(Provider::OpenCode).windows.len(), 3);
     active.0[Provider::OpenCode as usize] = false;
     assert!(!snapshot.visible_providers(active).has(Provider::OpenCode));

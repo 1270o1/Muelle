@@ -1471,7 +1471,7 @@ fn opencode_only_measured_go_appears_in_both_island_styles() -> Result<()> {
                 assert!(providers.iter().all(|entry| entry.0 == Provider::OpenCode));
                 assert_eq!(
                     current.panel_content_height(),
-                    74.0 + ISLAND_ROW_HEIGHT + 26.0
+                    74.0 + ISLAND_ROW_HEIGHT + 14.0 + 40.0
                 );
                 assert!(bar.panel_span.width() > 0.0);
                 assert!(

@@ -61,6 +61,7 @@ pub(super) fn draw_ring_usage(
     geometry: IslandGeometry,
     height: f32,
     providers: &[IslandProvider<'_>],
+    numbers: bool,
 ) -> Result<Vec<(Provider, f32)>> {
     let px = |v| geometry.px(v);
     let inset = px(8.0);
@@ -79,7 +80,7 @@ pub(super) fn draw_ring_usage(
             true,
             geometry.ink(),
         )?;
-        let label = (ring.width + gap + label.width <= slot).then_some(label);
+        let label = (numbers && ring.width + gap + label.width <= slot).then_some(label);
         let group = ring.width + label.as_ref().map_or(0.0, |text| gap + text.width);
         let start = (slot_left + ((slot - group) / 2.0).max(0.0)).round();
         add_visual(
@@ -155,6 +156,8 @@ pub(super) fn usage_groups(
         };
         let mut parts = Vec::with_capacity(3);
         let mut lead = 0.0;
+        let numbers = look.widgets.usage_percent;
+        // The ring design is the ring alone, with or without its figure.
         if gauge == UsageGauge::Ring {
             parts.push(ring(0.0)?);
             lead = inner;
@@ -178,15 +181,27 @@ pub(super) fn usage_groups(
             });
             lead = if notch { px(7.0) } else { inner };
         }
-        let label = gfx.text_brush_sized(&usage.compact_text(), scale, 11.5, true, ink)?;
-        parts.push(Part {
-            brush: label.brush.cast()?,
-            width: label.width,
-            height: label.height,
-            lead,
-        });
-        if notch && gauge != UsageGauge::Ring && percent.is_some() {
-            parts.push(ring(inner)?);
+        if numbers {
+            let label = gfx.text_brush_sized(
+                &usage.bar_text(look.widgets.usage_weekly),
+                scale,
+                11.5,
+                true,
+                ink,
+            )?;
+            parts.push(Part {
+                brush: label.brush.cast()?,
+                width: label.width,
+                height: label.height,
+                lead,
+            });
+        }
+        // Elsewhere the ring follows: in the notch, and without figures in
+        // every design but the border one, whose outline already is the gauge.
+        let ringed =
+            gauge != UsageGauge::Ring && (notch || (!numbers && gauge != UsageGauge::Border));
+        if ringed && percent.is_some() {
+            parts.push(ring(if numbers { inner } else { lead })?);
         }
         groups.push(UsageGroup {
             provider: *provider,
@@ -369,7 +384,14 @@ impl MenuBar {
                 let shown = &groups[first..first + group.len()];
                 draw_groups(gfx, &content, geometry.width, height, shown, between)?
             } else if look.widgets.usage_gauge == UsageGauge::Ring {
-                draw_ring_usage(gfx, &content, geometry, height, group)?
+                draw_ring_usage(
+                    gfx,
+                    &content,
+                    geometry,
+                    height,
+                    group,
+                    look.widgets.usage_percent,
+                )?
             } else {
                 draw_bubble_usage(gfx, &content, geometry, height, group)?
             };
