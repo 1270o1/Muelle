@@ -23,9 +23,9 @@ copia la sección de la versión que se publica a la release de GitHub.
   tinted glass in the Windows accent or a colour of your own.
 - Launchpad opens over your wallpaper, animated ones such as Wallpaper
   Engine's included, blurred or sharp and dimmed to taste: Settings → Search.
-- Clicking a tray icon in the menu bar brings back an app that closes to the
-  tray: its window comes to the front instead of opening behind others or not
-  at all.
+- The menu bar clock shows seconds when Windows shows them in the taskbar
+  clock (Settings → Time & language → Date & time, or Taskbar behaviors on
+  older Windows 11).
 
 ### Español
 
@@ -64,10 +64,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   Al pulsar una red guardada o abierta se conecta; una red protegida nueva
   abre la lista de Windows para pedir su contraseña. Antes el icono abría la
   lista de Windows al pie de la pantalla.
-  
-- Al hacer clic en un icono de la bandeja en la barra de menús, una aplicación
-  que se cierra a la bandeja vuelve: su ventana pasa al frente en vez de abrirse
-  detrás de otras o no abrirse.
+- El reloj de la barra de menús muestra los segundos cuando Windows los
+  muestra en el reloj de la barra de tareas (Configuración → Hora e idioma →
+  Fecha y hora, o Comportamientos de la barra de tareas en versiones
+  anteriores de Windows 11).
 
 ## [0.1.38]
 

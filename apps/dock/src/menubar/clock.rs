@@ -32,11 +32,12 @@ thread_local! {
     static DATE_FORMATTER: RefCell<Option<CachedFormatter>> = const { RefCell::new(None) };
 }
 
-/// Current date and time formatted for the user's Windows regional format.
-pub(super) fn text() -> String {
+/// Current date and time formatted for the user's Windows regional format,
+/// with seconds when `seconds`.
+pub(super) fn text(seconds: bool) -> String {
     let locale = system::user_locale();
     let date = local_date_text(locale.as_deref());
-    let time = system::clock_time();
+    let time = system::clock_time(seconds);
     match (date, time.is_empty()) {
         (Some(date), false) if !date.is_empty() => format!("{date}  {time}"),
         _ => system::clock_text(),
@@ -227,7 +228,7 @@ mod tests {
 
     #[test]
     fn live_menu_bar_clock_text_includes_date_and_time() {
-        let now = text();
+        let now = text(false);
         assert!(
             now.contains("  ") && now.len() >= 8,
             "expected date and time separated by two spaces, got: {now:?}"

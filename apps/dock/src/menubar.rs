@@ -160,6 +160,9 @@ const INPUT_TIMER: usize = 11;
 /// Rereads the Claude Code notices while one shows.
 const NOTICE_TIMER: usize = 12;
 const INPUT_EVERY_MS: u32 = 250;
+/// Redraws the clock each second while Windows shows seconds in the taskbar
+/// clock; the minute tick still does the rest.
+const SECONDS_TIMER: usize = 13;
 const PANEL_CLOSE_MS: u32 = 140;
 const PANEL_CLOSE_FALLBACK_MS: u32 = PANEL_CLOSE_MS + 140;
 const PANEL_CLOSE_DONE: u32 = WM_APP + 36;
@@ -334,6 +337,7 @@ struct Status {
     buttons: TaskbarButtons,
     privacy: Privacy,
     battery_percentage: bool,
+    clock_seconds: bool,
 }
 
 /// What the bar was last drawn for.
