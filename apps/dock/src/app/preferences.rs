@@ -407,6 +407,10 @@ impl App {
             usage_grouping: self.config.menu_bar_usage_grouping,
             usage_gauge: self.config.menu_bar_usage_gauge,
             player_style: self.config.menu_bar_player_style,
+            icon_size: self.config.menu_bar_icon_size.clamp(12, 18),
+            icon_spacing: self.config.menu_bar_icon_spacing.clamp(4, 32),
+            clock_format: self.config.menu_bar_clock_format,
+            clock_size: self.config.menu_bar_clock_size.clamp(11, 16),
             claude_notices: self.config.menu_bar_island_ai_notices,
             island_merged: self.config.menu_bar_island_merged,
             // With the weekly limit or without percentages the usage changes

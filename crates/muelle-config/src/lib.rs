@@ -203,6 +203,14 @@ pub struct Config {
     /// Percentages beside each AI in the menu bar; without them, only logos.
     pub menu_bar_usage_percent: bool,
     pub menu_bar_player_style: PlayerStyle,
+    /// Size of the icons and percentages on the right of the menu bar: the
+    /// icon font size in logical pixels.
+    pub menu_bar_icon_size: u8,
+    /// Space between those items, in logical pixels.
+    pub menu_bar_icon_spacing: u8,
+    pub menu_bar_clock_format: ClockFormat,
+    /// Font size of the clock, in logical pixels.
+    pub menu_bar_clock_size: u8,
     /// The notch grows into its popup, as one piece.
     pub menu_bar_island_merged: bool,
     /// Claude Code notices (finished, permission request) in the menu bar;
@@ -530,6 +538,18 @@ pub enum UsageGrouping {
     #[default]
     #[serde(other)]
     Together,
+}
+
+/// What the menu bar clock shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ClockFormat {
+    /// Weekday, date and time.
+    #[default]
+    Full,
+    /// Weekday, day of the month and time.
+    Day,
+    Time,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -986,6 +1006,10 @@ impl Default for Config {
             menu_bar_usage_weekly: false,
             menu_bar_usage_percent: true,
             menu_bar_player_style: PlayerStyle::Classic,
+            menu_bar_icon_size: 15,
+            menu_bar_icon_spacing: 16,
+            menu_bar_clock_format: ClockFormat::Full,
+            menu_bar_clock_size: 13,
             menu_bar_island_merged: false,
             menu_bar_island_ai_notices: false,
             menu_bar_clock_target: None,
