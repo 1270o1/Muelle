@@ -26,6 +26,9 @@ copia la sección de la versión que se publica a la release de GitHub.
 - When Windows blocks location, the Weather settings name the switch to turn on,
   “Let desktop apps access your location” (Muelle has no entry of its own
   there), and points to choosing a city instead.
+- The menu bar clock shows seconds when Windows shows them in the taskbar
+  clock (Settings → Time & language → Date & time, or Taskbar behaviors on
+  older Windows 11).
 
 ### Español
 
@@ -68,6 +71,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   interruptor que hay que activar, «Permitir que las aplicaciones de escritorio accedan a tu
   ubicación» (Muelle no tiene una entrada propia allí), y sugiere elegir una
   ciudad.
+- El reloj de la barra de menús muestra los segundos cuando Windows los
+  muestra en el reloj de la barra de tareas (Configuración → Hora e idioma →
+  Fecha y hora, o Comportamientos de la barra de tareas en versiones
+  anteriores de Windows 11).
 
 ## [0.1.38]
 
