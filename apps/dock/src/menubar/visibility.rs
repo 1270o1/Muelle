@@ -563,7 +563,13 @@ impl MenuBar {
             let scale = c.CreateVector3KeyFrameAnimation()?;
             scale.SetDuration(motion)?;
             scale.InsertExpressionKeyFrame(0.0, h!("this.StartingValue"))?;
-            scale.InsertKeyFrameWithEasingFunction(1.0, Vector3::new(0.90, 0.78, 1.0), &ease)?;
+            // An icon's popup closes straight up, without narrowing.
+            let narrow = if self.panel.is_some_and(Island::hangs_from_icon) {
+                1.0
+            } else {
+                0.90
+            };
+            scale.InsertKeyFrameWithEasingFunction(1.0, Vector3::new(narrow, 0.78, 1.0), &ease)?;
 
             let slide = c.CreateScalarKeyFrameAnimation()?;
             slide.SetDuration(motion)?;

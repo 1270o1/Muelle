@@ -632,6 +632,7 @@ impl MenuBar {
                     height,
                     px(12.0),
                     prev_panel.is_some(),
+                    true,
                 );
             }
             self.panel_visual = Some(panel_group);
@@ -1206,6 +1207,7 @@ impl MenuBar {
                     bar_height,
                     px(12.0),
                     prev_panel.is_some(),
+                    false,
                 );
             }
             self.panel_visual = Some(panel_group);
@@ -1292,6 +1294,8 @@ pub(super) fn animate_island_enter(
     anchor_y: f32,
     lift_px: f32,
     switching: bool,
+    // The icons' popups move only up and down; the island's also widens.
+    upright: bool,
 ) -> Result<()> {
     let c = &gfx.compositor;
     visual.SetCenterPoint(Vector3::new(anchor_x, anchor_y, 0.0))?;
@@ -1306,7 +1310,10 @@ pub(super) fn animate_island_enter(
         scale.SetDuration(TimeSpan {
             Duration: 170 * 10_000,
         })?;
-        scale.InsertKeyFrame(0.0, Vector3::new(0.95, 0.94, 1.0))?;
+        scale.InsertKeyFrame(
+            0.0,
+            Vector3::new(if upright { 1.0 } else { 0.95 }, 0.94, 1.0),
+        )?;
         scale.InsertKeyFrameWithEasingFunction(1.0, Vector3::new(1.0, 1.0, 1.0), &ease_out)?;
 
         let fade = c.CreateScalarKeyFrameAnimation()?;
@@ -1330,7 +1337,10 @@ pub(super) fn animate_island_enter(
 
     let scale = c.CreateVector3KeyFrameAnimation()?;
     scale.SetDuration(motion_duration)?;
-    scale.InsertKeyFrame(0.0, Vector3::new(0.84, 0.68, 1.0))?;
+    scale.InsertKeyFrame(
+        0.0,
+        Vector3::new(if upright { 1.0 } else { 0.84 }, 0.68, 1.0),
+    )?;
     scale.InsertKeyFrameWithEasingFunction(1.0, Vector3::new(1.0, 1.0, 1.0), &spring)?;
 
     let slide = c.CreateScalarKeyFrameAnimation()?;

@@ -10,6 +10,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- The popups under the bar's icons open downwards and close upwards, without
+  moving to the sides.
 - Resting the pointer on the battery or the speaker shows its percentage.
 - With the clock showing only the time, resting the pointer on it shows the
   weekday and date below.
@@ -50,6 +52,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- Los recuadros bajo los iconos de la barra bajan al abrirse y suben al
+  cerrarse, sin moverse hacia los lados.
 - Al poner el cursor sobre la batería o el altavoz aparece su porcentaje.
 - Con el reloj en «solo la hora», al poner el cursor encima aparecen debajo el
   día de la semana y la fecha.
