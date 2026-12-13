@@ -225,7 +225,7 @@
   "weatherCityResults": "匹配的城市",
   "weatherLocation": "位置",
   "weatherLocating": "正在获取位置…",
-  "weatherDenied": "位置访问被阻止，请检查 Windows 隐私设置。",
+  "weatherDenied": "位置访问被阻止。请在 Windows 隐私设置中打开“允许桌面应用访问你的位置”，或选择城市。",
   "weatherNeedsFocus": "将设置置于前台后重试。",
   "weatherUnavailable": "无法获取位置，请重试。",
   "weatherLocationSaved": "位置已保存，出行后请更新。",

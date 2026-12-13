@@ -907,14 +907,20 @@ pub fn long_date() -> String {
     String::from_utf16_lossy(&date[..(len - 1).max(0) as usize])
 }
 
-/// Current time without seconds in the user's regional format, e.g. "19:42" or "7:42 PM".
+/// Current time in the user's regional format, e.g. "19:42" or "7:42 PM",
+/// or "19:42:05" with `seconds`.
 #[must_use]
-pub fn clock_time() -> String {
-    use windows::Win32::Globalization::{GetTimeFormatEx, TIME_NOSECONDS};
+pub fn clock_time(seconds: bool) -> String {
+    use windows::Win32::Globalization::{GetTimeFormatEx, TIME_FORMAT_FLAGS, TIME_NOSECONDS};
+    let flags = if seconds {
+        TIME_FORMAT_FLAGS(0)
+    } else {
+        TIME_NOSECONDS
+    };
     let mut time = [0u16; 32];
     // SAFETY: The buffer lives for the call, which returns the length written
     // including the terminator (0 on failure).
-    let len = unsafe { GetTimeFormatEx(None, TIME_NOSECONDS, None, None, Some(&mut time)) };
+    let len = unsafe { GetTimeFormatEx(None, flags, None, None, Some(&mut time)) };
     String::from_utf16_lossy(&time[..(len - 1).max(0) as usize])
 }
 

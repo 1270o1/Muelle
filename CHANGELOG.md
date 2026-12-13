@@ -28,6 +28,12 @@ copia la sección de la versión que se publica a la release de GitHub.
   to paste into a bug report. Import settings takes such a report, or a
   config.json, and applies its settings; pinned and recent apps stay, and the
   previous settings are kept in config.json.before-import.
+- When Windows blocks location, the Weather settings name the switch to turn on,
+  “Let desktop apps access your location” (Muelle has no entry of its own
+  there), and points to choosing a city instead.
+- The menu bar clock shows seconds when Windows shows them in the taskbar
+  clock (Settings → Time & language → Date & time, or Taskbar behaviors on
+  older Windows 11).
 
 ### Español
 
@@ -72,6 +78,14 @@ copia la sección de la versión que se publica a la release de GitHub.
   Importar ajustes toma un reporte así, o un config.json, y aplica sus ajustes;
   las aplicaciones ancladas y recientes se mantienen y los ajustes anteriores
   quedan en config.json.before-import.
+- Cuando Windows bloquea la ubicación, los ajustes de Clima nombran el
+  interruptor que hay que activar, «Permitir que las aplicaciones de escritorio accedan a tu
+  ubicación» (Muelle no tiene una entrada propia allí), y sugiere elegir una
+  ciudad.
+- El reloj de la barra de menús muestra los segundos cuando Windows los
+  muestra en el reloj de la barra de tareas (Configuración → Hora e idioma →
+  Fecha y hora, o Comportamientos de la barra de tareas en versiones
+  anteriores de Windows 11).
 
 ## [0.1.38]
 
