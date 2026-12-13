@@ -23,6 +23,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   tinted glass in the Windows accent or a colour of your own.
 - Launchpad opens over your wallpaper, animated ones such as Wallpaper
   Engine's included, blurred or sharp and dimmed to taste: Settings → Search.
+- Programs opened from the Dock or its jump lists, and uninstallers started
+  from Launchpad, start in their own folder, as from the Windows taskbar, instead of in Muelle's. Programs
+  that look for their files where they start now find them, and Muelle's
+  folder is no longer kept in use by everything it opened.
 
 ### Español
 
@@ -61,6 +65,11 @@ copia la sección de la versión que se publica a la release de GitHub.
   Al pulsar una red guardada o abierta se conecta; una red protegida nueva
   abre la lista de Windows para pedir su contraseña. Antes el icono abría la
   lista de Windows al pie de la pantalla.
+- Los programas que se abren desde el Dock o sus listas de accesos, y los
+  desinstaladores que se inician desde Launchpad, empiezan en su propia carpeta, como desde la barra de tareas de
+  Windows, en lugar de en la de Muelle. Los programas que buscan sus archivos
+  donde empiezan ya los encuentran, y la carpeta de Muelle deja de quedar en
+  uso por todo lo que abrió.
   
 ## [0.1.38]
 

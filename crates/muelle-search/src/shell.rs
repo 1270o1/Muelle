@@ -113,6 +113,8 @@ pub fn run_as_admin(path: String) {
 /// Runs a program with arguments, as Windows does an uninstaller.
 pub fn run(file: String, arguments: String) {
     on_shell_thread(move || unsafe {
+        // Programs expect to start in their own folder, not in ours.
+        let directory = muelle_shell::launcher::start_folder(&file);
         let file = HSTRING::from(file);
         let arguments = HSTRING::from(arguments);
         let mut info = SHELLEXECUTEINFOW {
@@ -120,6 +122,9 @@ pub fn run(file: String, arguments: String) {
             fMask: SEE_MASK_NOASYNC,
             lpFile: PCWSTR(file.as_ptr()),
             lpParameters: PCWSTR(arguments.as_ptr()),
+            lpDirectory: directory
+                .as_ref()
+                .map_or(PCWSTR::null(), |d| PCWSTR(d.as_ptr())),
             nShow: SW_SHOWNORMAL.0,
             ..Default::default()
         };

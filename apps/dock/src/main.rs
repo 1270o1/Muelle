@@ -71,6 +71,7 @@ fn main() -> Result<()> {
     unsafe {
         let _ = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX);
     }
+    leave_working_folder();
     let args: Vec<String> = env::args().skip(1).collect();
     match args
         .iter()
@@ -183,6 +184,19 @@ fn run_dock(recovered: bool) -> Result<()> {
     taskbar::give_back_on_exit();
     muelle_shell::log::flush();
     result
+}
+
+/// Moves to the user's folder, as programs Explorer starts without a folder
+/// of their own do. Whatever Muelle starts without a folder of its own (a folder, a document, a jump list
+/// item, its own helpers) starts in Muelle's working folder. That was the
+/// folder Muelle was started from: its install folder from the Start menu,
+/// or a repository from a terminal, which then stayed in use and could not
+/// be moved or removed while those programs ran. On failure Muelle keeps the
+/// folder it has.
+fn leave_working_folder() {
+    if let Some(home) = env::var_os("USERPROFILE") {
+        let _ = env::set_current_dir(home);
+    }
 }
 
 /// Time between Windows creating this process and its first line of code.
