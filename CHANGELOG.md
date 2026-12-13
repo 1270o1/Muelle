@@ -10,6 +10,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- The mouse wheel, or two fingers on a touchpad, over the speaker icon or a
+  volume slider changes the volume without clicking.
 - The popups under the bar's icons open downwards and close upwards, without
   moving to the sides.
 - Resting the pointer on the battery or the speaker shows its percentage.
@@ -52,6 +54,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- La rueda del mouse, o dos dedos en el panel táctil, sobre el icono del
+  altavoz o un control de volumen cambia el volumen sin hacer clic.
 - Los recuadros bajo los iconos de la barra bajan al abrirse y suben al
   cerrarse, sin moverse hacia los lados.
 - Al poner el cursor sobre la batería o el altavoz aparece su porcentaje.
