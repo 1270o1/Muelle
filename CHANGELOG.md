@@ -27,6 +27,17 @@ copia la sección de la versión que se publica a la release de GitHub.
   from Launchpad, start in their own folder, as from the Windows taskbar, instead of in Muelle's. Programs
   that look for their files where they start now find them, and Muelle's
   folder is no longer kept in use by everything it opened.
+- Copy diagnostics, in Settings next to Updates: copies the Muelle version,
+  Windows build, displays and settings, without your location or user name,
+  to paste into a bug report. Import settings takes such a report, or a
+  config.json, and applies its settings; pinned and recent apps stay, and the
+  previous settings are kept in config.json.before-import.
+- When Windows blocks location, the Weather settings name the switch to turn on,
+  “Let desktop apps access your location” (Muelle has no entry of its own
+  there), and points to choosing a city instead.
+- The menu bar clock shows seconds when Windows shows them in the taskbar
+  clock (Settings → Time & language → Date & time, or Taskbar behaviors on
+  older Windows 11).
 
 ### Español
 
@@ -71,6 +82,21 @@ copia la sección de la versión que se publica a la release de GitHub.
   donde empiezan ya los encuentran, y la carpeta de Muelle deja de quedar en
   uso por todo lo que abrió.
   
+- Copiar diagnóstico, en Ajustes junto a Actualizaciones: copia la versión de
+  Muelle, la compilación de Windows, las pantallas y los ajustes, sin tu
+  ubicación ni tu nombre de usuario, para pegarlos en un reporte de error.
+  Importar ajustes toma un reporte así, o un config.json, y aplica sus ajustes;
+  las aplicaciones ancladas y recientes se mantienen y los ajustes anteriores
+  quedan en config.json.before-import.
+- Cuando Windows bloquea la ubicación, los ajustes de Clima nombran el
+  interruptor que hay que activar, «Permitir que las aplicaciones de escritorio accedan a tu
+  ubicación» (Muelle no tiene una entrada propia allí), y sugiere elegir una
+  ciudad.
+- El reloj de la barra de menús muestra los segundos cuando Windows los
+  muestra en el reloj de la barra de tareas (Configuración → Hora e idioma →
+  Fecha y hora, o Comportamientos de la barra de tareas en versiones
+  anteriores de Windows 11).
+
 ## [0.1.38]
 
 ### English

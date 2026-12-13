@@ -30,7 +30,7 @@ use crate::{
 use super::{
     Action, CLOCK_TIMER, HEIGHT, INPUT_EVERY_MS, INPUT_TIMER, Island, IslandAction, IslandSection,
     Look, MONITOR_EVERY_MS, MONITOR_FIRST_MS, MONITOR_TIMER, MenuBar, NETWORK_TIMER, OFFLINE_GRACE,
-    Status, TRACK_GAP, TRACK_GAP_TIMER, WIFI_CHANGED, accessory_readings,
+    SECONDS_TIMER, Status, TRACK_GAP, TRACK_GAP_TIMER, WIFI_CHANGED, accessory_readings,
     controls::same_volume_indicator,
     island::{available_panel, toggle_panel, usage_moment},
 };
@@ -52,6 +52,8 @@ impl MenuBar {
         self.status.buttons = status::taskbar_buttons();
         self.status.battery_percentage = status::battery_percentage_enabled();
         self.status.privacy = status::privacy();
+        self.status.clock_seconds = status::clock_seconds_enabled();
+        self.schedule_next_second();
         let Some(mut look) = self.look.clone() else {
             return self.refresh(gfx);
         };
@@ -178,6 +180,7 @@ impl MenuBar {
             buttons: status::taskbar_buttons(),
             privacy: status::privacy(),
             battery_percentage: status::battery_percentage_enabled(),
+            clock_seconds: status::clock_seconds_enabled(),
         };
     }
 
@@ -195,6 +198,40 @@ impl MenuBar {
                 None,
             );
         }
+        self.schedule_next_second();
+    }
+
+    /// While the clock shows seconds, one wake-up per second, aligned to the
+    /// second. It only redraws the clock: the minute tick reads the rest.
+    pub(super) fn schedule_next_second(&self) {
+        // SAFETY: Read-only query, then a timer on our own window (setting an
+        // existing timer id replaces it; killing a missing one is harmless).
+        unsafe {
+            if self.status.clock_seconds {
+                let now: SYSTEMTIME = GetLocalTime();
+                SetTimer(
+                    Some(self.hwnd),
+                    SECONDS_TIMER,
+                    1_000 - u32::from(now.wMilliseconds).min(990) + 10,
+                    None,
+                );
+            } else {
+                let _ = KillTimer(Some(self.hwnd), SECONDS_TIMER);
+            }
+        }
+    }
+
+    /// Redraws the clock with the new second.
+    pub fn seconds_tick(&mut self, gfx: &Gfx) -> Result<()> {
+        self.schedule_next_second();
+        if !self.status.clock_seconds {
+            return Ok(());
+        }
+        let Some(mut look) = self.look.clone() else {
+            return self.refresh(gfx);
+        };
+        look.clock = super::clock::text(true);
+        self.apply_look(gfx, look)
     }
 
     pub fn tray_changed(&mut self, gfx: &Gfx, registry: bool) -> Result<()> {
@@ -677,7 +714,7 @@ impl MenuBar {
                 && self
                     .active_display
                     .is_some_and(|display| display != monitor.screen),
-            clock: super::clock::text(),
+            clock: super::clock::text(self.status.clock_seconds),
             input,
             battery: system::battery(),
             status: self.status,

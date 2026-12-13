@@ -590,6 +590,98 @@ pub fn window_screen(window: isize) -> Option<RECT> {
     }
 }
 
+/// Each connected display with its scale, the primary first, in physical
+/// pixels even when the calling process is not DPI aware.
+#[must_use]
+pub fn monitors() -> Vec<Monitor> {
+    use windows::Win32::UI::HiDpi::{
+        DPI_AWARENESS_CONTEXT, DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2,
+        SetThreadDpiAwarenessContext,
+    };
+    struct Restore(DPI_AWARENESS_CONTEXT);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            if !self.0.0.is_null() {
+                // SAFETY: Restores this thread's previous DPI context.
+                unsafe {
+                    SetThreadDpiAwarenessContext(self.0);
+                }
+            }
+        }
+    }
+    // SAFETY: Changes only this thread's DPI context, restored on return.
+    let _restore = Restore(unsafe {
+        SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)
+    });
+    let primary = primary_monitor();
+    let mut all: Vec<Monitor> = monitor_rects()
+        .into_iter()
+        .filter_map(|rect| {
+            monitor_at(POINT {
+                x: rect.left + (rect.right - rect.left) / 2,
+                y: rect.top + (rect.bottom - rect.top) / 2,
+            })
+        })
+        .collect();
+    all.sort_by_key(|monitor| primary.is_none_or(|primary| primary.screen != monitor.screen));
+    all
+}
+
+/// The Windows edition, release and full build for a bug report, e.g.
+/// "Windows 11 26H2 (build 26300.7171)".
+#[must_use]
+pub fn windows_version() -> String {
+    const KEY: PCWSTR = w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion");
+    let text = |name: PCWSTR| -> Option<String> {
+        let mut buffer = [0u16; 64];
+        let mut size = size_of_val(&buffer) as u32;
+        // SAFETY: `buffer` and `size` describe a valid buffer for the string.
+        unsafe {
+            RegGetValueW(
+                HKEY_LOCAL_MACHINE,
+                KEY,
+                name,
+                RRF_RT_REG_SZ,
+                None,
+                Some(buffer.as_mut_ptr().cast()),
+                Some(&mut size),
+            )
+        }
+        .ok()
+        .ok()?;
+        let len = buffer
+            .iter()
+            .position(|&unit| unit == 0)
+            .unwrap_or(buffer.len());
+        Some(String::from_utf16_lossy(&buffer[..len]))
+    };
+    let mut revision = 0u32;
+    let mut size = size_of::<u32>() as u32;
+    // SAFETY: `revision` and `size` describe a valid 4-byte buffer.
+    let revision = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            KEY,
+            w!("UBR"),
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&raw mut revision).cast()),
+            Some(&mut size),
+        )
+    }
+    .is_ok()
+    .then_some(revision);
+    let name = if is_windows_11() {
+        "Windows 11"
+    } else {
+        "Windows 10"
+    };
+    let release = text(w!("DisplayVersion")).unwrap_or_default();
+    let build = text(w!("CurrentBuildNumber")).unwrap_or_else(|| "?".to_owned());
+    let build = revision.map_or(build.clone(), |revision| format!("{build}.{revision}"));
+    format!("{name} {release} (build {build})").replace("  ", " ")
+}
+
 /// Physical bounds of the connected displays, including negative coordinates.
 #[must_use]
 pub fn monitor_rects() -> Vec<RECT> {
@@ -815,14 +907,20 @@ pub fn long_date() -> String {
     String::from_utf16_lossy(&date[..(len - 1).max(0) as usize])
 }
 
-/// Current time without seconds in the user's regional format, e.g. "19:42" or "7:42 PM".
+/// Current time in the user's regional format, e.g. "19:42" or "7:42 PM",
+/// or "19:42:05" with `seconds`.
 #[must_use]
-pub fn clock_time() -> String {
-    use windows::Win32::Globalization::{GetTimeFormatEx, TIME_NOSECONDS};
+pub fn clock_time(seconds: bool) -> String {
+    use windows::Win32::Globalization::{GetTimeFormatEx, TIME_FORMAT_FLAGS, TIME_NOSECONDS};
+    let flags = if seconds {
+        TIME_FORMAT_FLAGS(0)
+    } else {
+        TIME_NOSECONDS
+    };
     let mut time = [0u16; 32];
     // SAFETY: The buffer lives for the call, which returns the length written
     // including the terminator (0 on failure).
-    let len = unsafe { GetTimeFormatEx(None, TIME_NOSECONDS, None, None, Some(&mut time)) };
+    let len = unsafe { GetTimeFormatEx(None, flags, None, None, Some(&mut time)) };
     String::from_utf16_lossy(&time[..(len - 1).max(0) as usize])
 }
 

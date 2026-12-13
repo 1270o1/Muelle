@@ -437,6 +437,13 @@ pub fn menu_bar_input_tick() {
     });
 }
 
+pub fn menu_bar_seconds_tick() {
+    with_app("segundos del reloj", |app| match &mut app.menubar {
+        Some(bar) => bar.seconds_tick(&app.gfx),
+        None => Ok(()),
+    });
+}
+
 pub fn menu_bar_media_changed() {
     with_app("reproducción", |app| match &mut app.menubar {
         Some(bar) => bar.media_changed(&app.gfx),
