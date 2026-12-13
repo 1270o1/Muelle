@@ -10,6 +10,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- Some Bluetooth headphones report their battery in a different place from
+  other devices: it is now read there too, so it shows.
 - A Launchpad, chosen under Settings → Search → Search style: a full-screen grid
   of all apps with a search field, Pinned, Recommended, the user and the power
   button, opened from a new dock icon. Hold the left button, or right-click, on
@@ -41,6 +43,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- Algunos audífonos Bluetooth informan su batería en un lugar distinto al de
+  otros dispositivos: ahora también se lee allí, y ya aparece.
 - Un Launchpad, que se elige en Ajustes → Búsqueda → Estilo de búsqueda: una
   cuadrícula a pantalla completa con todas las aplicaciones, un campo de
   búsqueda, Ancladas, Recomendado, el usuario y el botón de encendido, abierta
