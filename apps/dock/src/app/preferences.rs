@@ -407,13 +407,27 @@ impl App {
             usage_grouping: self.config.menu_bar_usage_grouping,
             usage_gauge: self.config.menu_bar_usage_gauge,
             player_style: self.config.menu_bar_player_style,
+            icon_size: self.config.menu_bar_icon_size.clamp(12, 18),
+            icon_spacing: self.config.menu_bar_icon_spacing.clamp(4, 32),
+            clock_format: self.config.menu_bar_clock_format,
+            clock_size: self.config.menu_bar_clock_size.clamp(11, 16),
             claude_notices: self.config.menu_bar_island_ai_notices,
             island_merged: self.config.menu_bar_island_merged,
             island_cover_tint: self.config.menu_bar_island_cover_tint,
-            usage_spacing: self.config.menu_bar_usage_manual_spacing.then_some((
-                self.config.menu_bar_usage_spacing.min(48),
-                self.config.menu_bar_usage_inner_spacing.min(24),
-            )),
+            // With the weekly limit or without percentages the usage changes
+            // width: size it by what it shows, with the usual spaces unless
+            // they were set by hand.
+            usage_spacing: if self.config.menu_bar_usage_manual_spacing {
+                Some((
+                    self.config.menu_bar_usage_spacing.min(48),
+                    self.config.menu_bar_usage_inner_spacing.min(24),
+                ))
+            } else {
+                (self.config.menu_bar_usage_weekly || !self.config.menu_bar_usage_percent)
+                    .then_some((16, 6))
+            },
+            usage_weekly: self.config.menu_bar_usage_weekly,
+            usage_percent: self.config.menu_bar_usage_percent,
         };
         if !self.config.menu_bar {
             self.menubar = None;

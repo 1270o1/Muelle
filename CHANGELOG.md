@@ -13,6 +13,24 @@ copia la sección de la versión que se publica a la release de GitHub.
 - The expanded notch keeps its curved top with every theme.
 - An option gives the expanded island the colour of the song's cover, as one
   solid shape with its curved top.
+- AI usage can show the weekly limit in the bar, or hide the percentages; the
+  panel draws a bar for the weekly limit too.
+- The card player shows its source switcher on top.
+- Some Bluetooth headphones report their battery in a different place from
+  other devices: it is now read there too, so it shows.
+- The mouse wheel, or two fingers on a touchpad, over the speaker icon or a
+  volume slider changes the volume without clicking.
+- The popups under the bar's icons open downwards and close upwards, without
+  moving to the sides.
+- Resting the pointer on the battery or the speaker shows its percentage.
+- With the clock showing only the time, resting the pointer on it shows the
+  weekday and date below.
+- The options for the size of the icons and the clock are grouped in their own
+  card in Settings.
+- The items on the right of the menu bar have their own size and spacing, the
+  date its own size, and their icons are even.
+- The menu bar clock can show the full date, the weekday and day, or only the
+  time.
 - A Launchpad, chosen under Settings → Search → Search style: a full-screen grid
   of all apps with a search field, Pinned, Recommended, the user and the power
   button, opened from a new dock icon. Hold the left button, or right-click, on
@@ -47,6 +65,24 @@ copia la sección de la versión que se publica a la release de GitHub.
 - La muesca expandida conserva su curva superior con cualquier tema.
 - Una opción hace que la isla expandida tome el color de la carátula, como una
   sola pieza sólida con su curva superior.
+- El uso de IA puede mostrar en la barra el límite semanal u ocultar los
+  porcentajes; el panel dibuja también la barra del límite semanal.
+- La tarjeta del reproductor muestra arriba el cambio de aplicación.
+- Algunos audífonos Bluetooth informan su batería en un lugar distinto al de
+  otros dispositivos: ahora también se lee allí, y ya aparece.
+- La rueda del mouse, o dos dedos en el panel táctil, sobre el icono del
+  altavoz o un control de volumen cambia el volumen sin hacer clic.
+- Los recuadros bajo los iconos de la barra bajan al abrirse y suben al
+  cerrarse, sin moverse hacia los lados.
+- Al poner el cursor sobre la batería o el altavoz aparece su porcentaje.
+- Con el reloj en «solo la hora», al poner el cursor encima aparecen debajo el
+  día de la semana y la fecha.
+- Las opciones de tamaño de los iconos y del reloj quedan agrupadas en su
+  propia tarjeta en Ajustes.
+- Los elementos de la derecha de la barra tienen su propio tamaño y
+  separación, la fecha su propio tamaño, y sus iconos quedan parejos.
+- El reloj de la barra puede mostrar la fecha completa, el día de la semana con
+  su número, o solo la hora.
 - Un Launchpad, que se elige en Ajustes → Búsqueda → Estilo de búsqueda: una
   cuadrícula a pantalla completa con todas las aplicaciones, un campo de
   búsqueda, Ancladas, Recomendado, el usuario y el botón de encendido, abierta

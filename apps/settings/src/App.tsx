@@ -14,7 +14,7 @@ import {
   type GenieSpeed,
   type MascotCharacter,
   type IslandStyle, type IslandPosition, type PlayerStyle,
-  type UsageGrouping, type UsageGauge,
+  type UsageGrouping, type UsageGauge, type ClockFormat,
   type Language,
   type UpdateInfo,
   type WindowsPreferences,
@@ -1030,6 +1030,47 @@ export function App() {
               </Card>
               {config.menuBar ? (
                 <>
+                  <Card title={t.menuBarLook}>
+                    <Row label={t.menuBarIconSize}>
+                      <Slider
+                        label={t.menuBarIconSize}
+                        value={config.menuBarIconSize ?? 15}
+                        min={12}
+                        max={18}
+                        onChange={(menuBarIconSize) => update({ menuBarIconSize })}
+                      />
+                    </Row>
+                    <Row label={t.menuBarIconSpacing}>
+                      <Slider
+                        label={t.menuBarIconSpacing}
+                        value={config.menuBarIconSpacing ?? 16}
+                        min={4}
+                        max={32}
+                        onChange={(menuBarIconSpacing) => update({ menuBarIconSpacing })}
+                      />
+                    </Row>
+                    <Row label={t.menuBarClockFormat}>
+                      <Segmented<ClockFormat>
+                        label={t.menuBarClockFormat}
+                        value={config.menuBarClockFormat ?? "full"}
+                        options={[
+                          { value: "full", label: t.menuBarClockFull },
+                          { value: "day", label: t.menuBarClockDay },
+                          { value: "time", label: t.menuBarClockTime },
+                        ]}
+                        onChange={(menuBarClockFormat) => update({ menuBarClockFormat })}
+                      />
+                    </Row>
+                    <Row label={t.menuBarClockSize}>
+                      <Slider
+                        label={t.menuBarClockSize}
+                        value={config.menuBarClockSize ?? 13}
+                        min={11}
+                        max={16}
+                        onChange={(menuBarClockSize) => update({ menuBarClockSize })}
+                      />
+                    </Row>
+                  </Card>
                   <Card title={t.menuBarExtras}>
                     <Row label={t.menuBarCircle}>
                       <Toggle
@@ -1229,6 +1270,20 @@ export function App() {
                         preview: <UsageGaugePreview gauge={gauge} notch={usageInNotch} wallpaper={wallpaper} />,
                       }))}
                       onChange={(menuBarUsageGauge) => update({ menuBarUsageGauge })}
+                    />
+                  </SubRow>
+                  <SubRow label={t.menuBarUsagePercent} open={usageShown}>
+                    <Toggle
+                      label={t.menuBarUsagePercent}
+                      checked={config.menuBarUsagePercent ?? true}
+                      onChange={(menuBarUsagePercent) => update({ menuBarUsagePercent })}
+                    />
+                  </SubRow>
+                  <SubRow label={t.menuBarUsageWeekly} hint={t.menuBarUsageWeeklyHint} open={usageShown && (config.menuBarUsagePercent ?? true)}>
+                    <Toggle
+                      label={t.menuBarUsageWeekly}
+                      checked={config.menuBarUsageWeekly ?? false}
+                      onChange={(menuBarUsageWeekly) => update({ menuBarUsageWeekly })}
                     />
                   </SubRow>
                   <SubRow label={t.menuBarUsageManualSpacing} open={usageShown}>
