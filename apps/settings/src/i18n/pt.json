@@ -210,7 +210,7 @@
   "weatherCityResults": "Cidades encontradas",
   "weatherLocation": "Localização",
   "weatherLocating": "Obtendo sua localização…",
-  "weatherDenied": "Localização bloqueada. Confira a privacidade do Windows.",
+  "weatherDenied": "Localização bloqueada. Na privacidade do Windows, ative “Permitir que aplicativos da área de trabalho acessem sua localização”, ou escolha uma cidade.",
   "weatherNeedsFocus": "Traga os Ajustes para a frente e tente novamente.",
   "weatherUnavailable": "Localização indisponível. Tente novamente.",
   "weatherLocationSaved": "Localização salva. Atualize se viajar.",
