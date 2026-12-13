@@ -210,7 +210,7 @@
   "weatherCityResults": "المدن المطابقة",
   "weatherLocation": "الموقع",
   "weatherLocating": "جارٍ تحديد موقعك…",
-  "weatherDenied": "الموقع محظور. راجع خصوصية Windows.",
+  "weatherDenied": "الموقع محظور. في خصوصية Windows، شغّل خيار السماح لتطبيقات سطح المكتب بالوصول إلى موقعك، أو اختر مدينة.",
   "weatherNeedsFocus": "اجعل الإعدادات في المقدمة وأعد المحاولة.",
   "weatherUnavailable": "تعذّر تحديد الموقع. أعد المحاولة.",
   "weatherLocationSaved": "تم حفظ الموقع. حدّثه بعد السفر.",

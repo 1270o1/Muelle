@@ -23,6 +23,9 @@ copia la sección de la versión que se publica a la release de GitHub.
   tinted glass in the Windows accent or a colour of your own.
 - Launchpad opens over your wallpaper, animated ones such as Wallpaper
   Engine's included, blurred or sharp and dimmed to taste: Settings → Search.
+- When Windows blocks location, the Weather settings name the switch to turn on,
+  “Let desktop apps access your location” (Muelle has no entry of its own
+  there), and points to choosing a city instead.
 - The menu bar clock shows seconds when Windows shows them in the taskbar
   clock (Settings → Time & language → Date & time, or Taskbar behaviors on
   older Windows 11).
@@ -64,6 +67,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   Al pulsar una red guardada o abierta se conecta; una red protegida nueva
   abre la lista de Windows para pedir su contraseña. Antes el icono abría la
   lista de Windows al pie de la pantalla.
+- Cuando Windows bloquea la ubicación, los ajustes de Clima nombran el
+  interruptor que hay que activar, «Permitir que las aplicaciones de escritorio accedan a tu
+  ubicación» (Muelle no tiene una entrada propia allí), y sugiere elegir una
+  ciudad.
 - El reloj de la barra de menús muestra los segundos cuando Windows los
   muestra en el reloj de la barra de tareas (Configuración → Hora e idioma →
   Fecha y hora, o Comportamientos de la barra de tareas en versiones

@@ -210,7 +210,7 @@
   "weatherCityResults": "Villes trouvées",
   "weatherLocation": "Position",
   "weatherLocating": "Recherche de votre position…",
-  "weatherDenied": "Position bloquée. Vérifiez la confidentialité Windows.",
+  "weatherDenied": "Position bloquée. Dans la confidentialité Windows, activez « Autoriser les applications de bureau à accéder à votre position », ou choisissez une ville.",
   "weatherNeedsFocus": "Mettez les Réglages au premier plan et réessayez.",
   "weatherUnavailable": "Position introuvable. Réessayez.",
   "weatherLocationSaved": "Position enregistrée. Actualisez-la après un voyage.",
