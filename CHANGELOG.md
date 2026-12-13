@@ -23,6 +23,8 @@ copia la sección de la versión que se publica a la release de GitHub.
   tinted glass in the Windows accent or a colour of your own.
 - Launchpad opens over your wallpaper, animated ones such as Wallpaper
   Engine's included, blurred or sharp and dimmed to taste: Settings → Search.
+- The menu bar clock shows seconds when Windows shows them in the taskbar
+  clock (Settings → Personalization → Taskbar → Taskbar behaviors).
 
 ### Español
 
@@ -61,7 +63,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   Al pulsar una red guardada o abierta se conecta; una red protegida nueva
   abre la lista de Windows para pedir su contraseña. Antes el icono abría la
   lista de Windows al pie de la pantalla.
-  
+- El reloj de la barra de menús muestra los segundos cuando Windows los
+  muestra en el reloj de la barra de tareas (Configuración → Personalización →
+  Barra de tareas → Comportamientos de la barra de tareas).
+
 ## [0.1.38]
 
 ### English
