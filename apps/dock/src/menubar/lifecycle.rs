@@ -857,7 +857,7 @@ impl MenuBar {
         self.open_icon_panel(gfx, Island::Network)
     }
 
-    fn open_icon_panel(&mut self, gfx: &Gfx, island: Island) -> Result<()> {
+    pub(super) fn open_icon_panel(&mut self, gfx: &Gfx, island: Island) -> Result<()> {
         self.panel = Some(island);
         let mut track = TRACKMOUSEEVENT {
             cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
