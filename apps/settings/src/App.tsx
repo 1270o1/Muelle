@@ -1220,6 +1220,20 @@ export function App() {
                       onChange={(menuBarUsageGauge) => update({ menuBarUsageGauge })}
                     />
                   </SubRow>
+                  <SubRow label={t.menuBarUsagePercent} open={usageShown}>
+                    <Toggle
+                      label={t.menuBarUsagePercent}
+                      checked={config.menuBarUsagePercent ?? true}
+                      onChange={(menuBarUsagePercent) => update({ menuBarUsagePercent })}
+                    />
+                  </SubRow>
+                  <SubRow label={t.menuBarUsageWeekly} hint={t.menuBarUsageWeeklyHint} open={usageShown && (config.menuBarUsagePercent ?? true)}>
+                    <Toggle
+                      label={t.menuBarUsageWeekly}
+                      checked={config.menuBarUsageWeekly ?? false}
+                      onChange={(menuBarUsageWeekly) => update({ menuBarUsageWeekly })}
+                    />
+                  </SubRow>
                   <SubRow label={t.menuBarUsageManualSpacing} open={usageShown}>
                     <Toggle
                       label={t.menuBarUsageManualSpacing}

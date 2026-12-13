@@ -409,10 +409,20 @@ impl App {
             player_style: self.config.menu_bar_player_style,
             claude_notices: self.config.menu_bar_island_ai_notices,
             island_merged: self.config.menu_bar_island_merged,
-            usage_spacing: self.config.menu_bar_usage_manual_spacing.then_some((
-                self.config.menu_bar_usage_spacing.min(48),
-                self.config.menu_bar_usage_inner_spacing.min(24),
-            )),
+            // With the weekly limit or without percentages the usage changes
+            // width: size it by what it shows, with the usual spaces unless
+            // they were set by hand.
+            usage_spacing: if self.config.menu_bar_usage_manual_spacing {
+                Some((
+                    self.config.menu_bar_usage_spacing.min(48),
+                    self.config.menu_bar_usage_inner_spacing.min(24),
+                ))
+            } else {
+                (self.config.menu_bar_usage_weekly || !self.config.menu_bar_usage_percent)
+                    .then_some((16, 6))
+            },
+            usage_weekly: self.config.menu_bar_usage_weekly,
+            usage_percent: self.config.menu_bar_usage_percent,
         };
         if !self.config.menu_bar {
             self.menubar = None;

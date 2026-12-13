@@ -218,6 +218,10 @@ export interface Config {
   menuBarUsageGrouping?: UsageGrouping;
   /** "border" needs a capsule per AI; elsewhere it reads as "classic". */
   menuBarUsageGauge?: UsageGauge;
+  /** The weekly AI limit beside the current one in the bar. */
+  menuBarUsageWeekly?: boolean;
+  /** Percentages beside each AI in the bar; off, only the logos. */
+  menuBarUsagePercent?: boolean;
   /** The two AI spacings below apply; off, the bar keeps its own. */
   menuBarUsageManualSpacing?: boolean;
   /** Pixels between one AI and the next. */

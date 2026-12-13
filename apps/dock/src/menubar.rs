@@ -296,6 +296,8 @@ pub struct MenuBarWidgets {
     pub usage_gauge: UsageGauge,
     /// `(between AIs, inside one)` set by hand; `None` lays them out alone.
     pub usage_spacing: Option<(u8, u8)>,
+    pub usage_weekly: bool,
+    pub usage_percent: bool,
     pub player_style: PlayerStyle,
     /// Claude Code notices under the island.
     pub claude_notices: bool,
@@ -321,6 +323,8 @@ impl Default for MenuBarWidgets {
             usage_grouping: UsageGrouping::Together,
             usage_gauge: UsageGauge::Classic,
             usage_spacing: None,
+            usage_weekly: false,
+            usage_percent: true,
             player_style: PlayerStyle::Classic,
             claude_notices: false,
             island_merged: false,
