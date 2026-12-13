@@ -24,10 +24,10 @@ use crate::{
 };
 
 use super::{
-    Action, CIRCLE_GAP, CIRCLE_LINE, HEIGHT, HIT_SLOP, ICON_DIP, ICON_MARGIN, ICON_PRESSED_INSET,
-    ISLAND_EXPANDED_WIDTH, ITEM_GAP, Island, IslandAction, IslandHit, Look, MONITOR_COLUMN_GAP,
-    MONITOR_FONT, MONITOR_TUCK, MenuBar, PANEL_GAP, PANEL_RADIUS, PANEL_SHADOW_MARGIN,
-    PLAYER_CARD_WIDTH, SIDE_MARGIN, SQUARES_GAP, Span, animate_scale,
+    Action, CIRCLE_GAP, CIRCLE_LINE, HEIGHT, HIT_SLOP, Hint, ICON_DIP, ICON_MARGIN,
+    ICON_PRESSED_INSET, ISLAND_EXPANDED_WIDTH, ITEM_GAP, Island, IslandAction, IslandHit, Look,
+    MONITOR_COLUMN_GAP, MONITOR_FONT, MONITOR_TUCK, MenuBar, PANEL_GAP, PANEL_RADIUS,
+    PANEL_SHADOW_MARGIN, PLAYER_CARD_WIDTH, SIDE_MARGIN, SQUARES_GAP, Span, animate_scale,
     controls::{volume_popover_layout, volume_span_under},
     glyph, icon_side, icon_time,
     island::{
@@ -455,6 +455,8 @@ impl MenuBar {
         }
         let mut speaker = None;
         let mut network_icon = None;
+        let mut clock = None;
+        let mut power = None;
         for (index, (item, action)) in items.iter().enumerate() {
             let zone_right = right;
             if let Some((_, label)) = battery_label
@@ -473,6 +475,12 @@ impl MenuBar {
             }
             if *action == Action::Network {
                 network_icon = Some((left, left + item.width));
+            }
+            if *action == Action::Clock {
+                clock = Some((left, left + item.width));
+            }
+            if *action == Action::Power {
+                power = Some((left, zone_right));
             }
             // The battery icon and its percentage form one control.
             // Accessory readings are passive status indicators, not controls.
@@ -541,14 +549,42 @@ impl MenuBar {
         let icon_zone = match look.panel {
             Some(Island::Volume) => speaker.filter(|_| look.status.volume.is_some()),
             Some(Island::Network) => network_icon,
+            Some(Island::Hint(Hint::Date)) => clock,
+            Some(Island::Hint(Hint::Battery)) => power,
+            Some(Island::Hint(Hint::Volume)) => speaker,
             _ => None,
         };
         self.icon_row_span = Span::default();
         if let Some((left, right)) = icon_zone {
             let network = look.panel == Some(Island::Network);
             let center = (left + right) / 2.0;
+            let text = match look.panel {
+                Some(Island::Hint(Hint::Date)) => Some(super::clock::long_date()),
+                Some(Island::Hint(Hint::Battery)) => {
+                    look.battery.map(|battery| format!("{}%", battery.percent))
+                }
+                Some(Island::Hint(Hint::Volume)) => look
+                    .status
+                    .volume
+                    .map(|volume| format!("{}%", volume.percent)),
+                _ => None,
+            };
+            let ink = if look.light { Ink::Dark } else { Ink::Light };
+            let hint = text
+                .map(|text| gfx.text_brush(&text, look.scale, false, ink))
+                .transpose()?;
             let span = if network {
                 network_span_under(center, width, look.scale)
+            } else if let Some(label) = &hint {
+                let wide = label.width + px(28.0);
+                let start = (center - wide / 2.0)
+                    .min(width - wide - px(8.0))
+                    .max(px(8.0))
+                    .round();
+                Span {
+                    left: start,
+                    right: start + wide,
+                }
             } else {
                 volume_span_under(center, width, look.scale)
             };
@@ -564,12 +600,24 @@ impl MenuBar {
                 px(look.panel_height()),
                 if network {
                     px(PANEL_RADIUS)
+                } else if hint.is_some() {
+                    px(12.0)
                 } else {
                     span.width() / 2.0
                 },
             )?;
             if network {
                 self.draw_network_panel(gfx, &content, geometry, look)?;
+            } else if let Some(label) = &hint {
+                add_visual(
+                    &gfx.compositor,
+                    &content,
+                    &label.brush.cast()?,
+                    ((geometry.width - label.width) / 2.0).round(),
+                    ((px(look.panel_height()) - label.height) / 2.0).round(),
+                    label.width,
+                    label.height,
+                )?;
             } else {
                 self.draw_volume_capsule(gfx, &content, geometry)?;
             }
@@ -588,9 +636,14 @@ impl MenuBar {
             }
             self.panel_visual = Some(panel_group);
             self.panel_span = span;
-            self.icon_row_span = Span {
-                left: span.left.min(left),
-                right: span.right.max(right),
+            // A hint closes as soon as the pointer leaves its own icon.
+            self.icon_row_span = if hint.is_some() {
+                Span { left, right }
+            } else {
+                Span {
+                    left: span.left.min(left),
+                    right: span.right.max(right),
+                }
             };
         }
         // While the slider is open, a click on the speaker reaches the bar
@@ -957,7 +1010,7 @@ impl MenuBar {
                         }
                     }
                 }
-                Island::Volume | Island::Notice | Island::Network => {}
+                Island::Volume | Island::Notice | Island::Network | Island::Hint(_) => {}
                 Island::Usage => {
                     let anchors = match style {
                         _ if groups.is_some() => draw_groups(
@@ -987,7 +1040,9 @@ impl MenuBar {
             let (left, right) = match kind {
                 Island::Music => (span.left, divider.unwrap_or(span.right)),
                 Island::Usage => (divider.unwrap_or(span.left), span.right),
-                Island::Volume | Island::Notice | Island::Network => (span.left, span.right),
+                Island::Volume | Island::Notice | Island::Network | Island::Hint(_) => {
+                    (span.left, span.right)
+                }
             };
             self.island_hits.push(IslandHit {
                 bounds: (left, 0.0, right, bar_height),
@@ -1000,9 +1055,11 @@ impl MenuBar {
             let desired = px(match kind {
                 Island::Music if card => PLAYER_CARD_WIDTH,
                 Island::Music => 360.0,
-                Island::Usage | Island::Volume | Island::Notice | Island::Network => {
-                    ISLAND_EXPANDED_WIDTH
-                }
+                Island::Usage
+                | Island::Volume
+                | Island::Notice
+                | Island::Network
+                | Island::Hint(_) => ISLAND_EXPANDED_WIDTH,
             });
             if merged {
                 let height = px(look.panel_height());
@@ -1049,7 +1106,7 @@ impl MenuBar {
                     Island::Usage => {
                         self.draw_usage_panel(gfx, &content, geometry, height, look, &providers)?
                     }
-                    Island::Volume | Island::Notice | Island::Network => {}
+                    Island::Volume | Island::Notice | Island::Network | Island::Hint(_) => {}
                 }
                 layers.InsertAtTop(&panel_group)?;
                 self.animate_merged(gfx, look, &group, &clip, closed)?;
@@ -1136,7 +1193,7 @@ impl MenuBar {
                 Island::Usage => {
                     self.draw_usage_panel(gfx, &content, geometry, height, look, &providers)?
                 }
-                Island::Volume | Island::Notice | Island::Network => {}
+                Island::Volume | Island::Notice | Island::Network | Island::Hint(_) => {}
             }
             layers.InsertAtTop(&panel_group)?;
             let prev_panel = self.look.as_ref().and_then(|prev| prev.panel);

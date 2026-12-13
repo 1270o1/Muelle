@@ -10,6 +10,9 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- Resting the pointer on the battery or the speaker shows its percentage.
+- With the clock showing only the time, resting the pointer on it shows the
+  weekday and date below.
 - The options for the size of the icons and the clock are grouped in their own
   card in Settings.
 - The items on the right of the menu bar have their own size and spacing, the
@@ -47,6 +50,9 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- Al poner el cursor sobre la batería o el altavoz aparece su porcentaje.
+- Con el reloj en «solo la hora», al poner el cursor encima aparecen debajo el
+  día de la semana y la fecha.
 - Las opciones de tamaño de los iconos y del reloj quedan agrupadas en su
   propia tarjeta en Ajustes.
 - Los elementos de la derecha de la barra tienen su propio tamaño y

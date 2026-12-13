@@ -31,11 +31,13 @@ use crate::{edge_watch, gfx::Gfx};
 use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
 use windows::core::Interface;
 
+use muelle_config::ClockFormat;
+
 use super::{
-    ExitAnimation, HIDE_ANIMATION_DONE, HIDE_ANIMATION_TIMER, HIDE_FALLBACK_MS, HIDE_MS,
-    ISLAND_HOVER_DELAY_MS, ISLAND_HOVER_TIMER, Island, IslandAction, MenuBar, PANEL_CLOSE_DONE,
-    PANEL_CLOSE_FALLBACK_MS, PANEL_CLOSE_MS, PANEL_CLOSE_TIMER, POINTER_CHECK_MS, POINTER_TIMER,
-    REVEAL_MS, WINDOW_HEIGHT,
+    Action, ExitAnimation, HIDE_ANIMATION_DONE, HIDE_ANIMATION_TIMER, HIDE_FALLBACK_MS, HIDE_MS,
+    Hint, ISLAND_HOVER_DELAY_MS, ISLAND_HOVER_TIMER, Island, IslandAction, MenuBar,
+    PANEL_CLOSE_DONE, PANEL_CLOSE_FALLBACK_MS, PANEL_CLOSE_MS, PANEL_CLOSE_TIMER, POINTER_CHECK_MS,
+    POINTER_TIMER, REVEAL_MS, WINDOW_HEIGHT,
     controls::primary_button_pressed,
     merged::Reveal,
     window::{ISLAND_HOOK_WINDOW, hit_zones, outside_click_proc},
@@ -326,8 +328,41 @@ impl MenuBar {
             // catch it mid-air and spring it smoothly back to full scale!
             self.catch_closing_panel(gfx)?;
         }
+        self.hover_hint(gfx, x, y)?;
         self.update_island_hover(x, y)?;
         self.hover(gfx, true)
+    }
+
+    /// The battery, the speaker and a clock that shows only the time tell
+    /// their figure while pointed at.
+    fn hover_hint(&mut self, gfx: &Gfx, x: f32, y: f32) -> Result<()> {
+        if self.held.is_some()
+            || self.holds_notice()
+            || self
+                .panel
+                .is_some_and(|panel| !matches!(panel, Island::Hint(_)))
+            || y < 0.0
+            || y >= (self.bounds.bottom - self.bounds.top) as f32
+        {
+            return Ok(());
+        }
+        let hint = self
+            .zones
+            .iter()
+            .find(|(left, right, _)| x >= *left && x < *right)
+            .and_then(|(_, _, action)| match action {
+                Action::Clock if self.widgets.clock_format == ClockFormat::Time => Some(Hint::Date),
+                Action::Power => Some(Hint::Battery),
+                Action::Sound if self.status.volume.is_some() => Some(Hint::Volume),
+                _ => None,
+            });
+        match hint {
+            Some(hint) if self.panel != Some(Island::Hint(hint)) => {
+                self.cancel_panel_close();
+                self.open_icon_panel(gfx, Island::Hint(hint))
+            }
+            _ => Ok(()),
+        }
     }
 
     pub(super) fn cancel_island_hover(&mut self) {
