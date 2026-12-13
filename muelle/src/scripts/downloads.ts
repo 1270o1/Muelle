@@ -14,6 +14,7 @@
 
 const STORAGE_KEY = "muelle:downloads:v1";
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour — mirrors /api/downloads max-age=3600
+const DOWNLOAD_COUNT_API = "https://muelle.crafter.run/api/downloads";
 
 interface CachedDownloads {
   count: number;
@@ -88,7 +89,7 @@ function fetchFreshCount(): Promise<number | null> {
   if (!inflight) {
     inflight = (async () => {
       try {
-        const response = await fetch("/api/downloads", {
+        const response = await fetch(DOWNLOAD_COUNT_API, {
           headers: { Accept: "application/json" },
         });
         if (!response.ok) return null;

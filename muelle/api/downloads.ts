@@ -3,6 +3,9 @@ const PAGE_SIZE = 100;
 const MAX_PAGES = 100;
 const CACHE_CONTROL =
   "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400";
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -76,7 +79,7 @@ export default {
     if (request.method !== "GET") {
       return new Response(null, {
         status: 405,
-        headers: { Allow: "GET", "Cache-Control": "no-store" },
+        headers: { Allow: "GET", "Cache-Control": "no-store", ...CORS_HEADERS },
       });
     }
 
@@ -86,6 +89,7 @@ export default {
         headers: {
           "Cache-Control": CACHE_CONTROL,
           "Content-Type": "application/json; charset=utf-8",
+          ...CORS_HEADERS,
         },
       });
     } catch (error) {
@@ -97,6 +101,7 @@ export default {
           headers: {
             "Cache-Control": "no-store",
             "Content-Type": "application/json; charset=utf-8",
+            ...CORS_HEADERS,
           },
         },
       );
