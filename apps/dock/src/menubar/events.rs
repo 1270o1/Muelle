@@ -230,7 +230,7 @@ impl MenuBar {
         let Some(mut look) = self.look.clone() else {
             return self.refresh(gfx);
         };
-        look.clock = super::clock::text(true);
+        look.clock = super::clock::text(look.widgets.clock_format, true);
         self.apply_look(gfx, look)
     }
 
@@ -714,7 +714,7 @@ impl MenuBar {
                 && self
                     .active_display
                     .is_some_and(|display| display != monitor.screen),
-            clock: super::clock::text(self.status.clock_seconds),
+            clock: super::clock::text(self.widgets.clock_format, self.status.clock_seconds),
             input,
             battery: system::battery(),
             status: self.status,

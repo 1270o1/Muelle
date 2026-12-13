@@ -329,20 +329,34 @@ impl MenuBar {
         // Right side, from the edge inward.
         let mut right = width - px(SIDE_MARGIN);
         let status = look.status;
-        let symbol = |layers: &[(char, f32)]| gfx.glyph_brush(layers, scale, ink);
+        // One chosen size for everything here, text included.
+        let size = scale * f32::from(look.widgets.icon_size) / 15.0;
+        let spacing = f32::from(look.widgets.icon_spacing);
+        let gap = px(spacing);
+        // Neighbouring click zones never overlap.
+        let reach = slop.min((gap / 2.0).floor());
+        let symbol = |layers: &[(char, f32)]| gfx.glyph_brush(layers, size, ink);
+        // The bell, the headphones and the switches fill more of their box
+        // than the other glyphs, and a tray bitmap less: evened out.
+        let tall = |glyph: char| gfx.glyph_brush(&[(glyph, 1.0)], size * 0.87, ink);
         let mut items: Vec<(LabelBrush, Action)> = Vec::new();
         // The notification bell, when chosen, takes the very end of the bar.
         if look.widgets.notifications {
-            items.push((
-                symbol(&[(glyph::NOTIFICATIONS, 1.0)])?,
-                Action::Notifications,
-            ));
+            items.push((tall(glyph::NOTIFICATIONS)?, Action::Notifications));
         }
         items.push((
-            gfx.text_brush(&look.clock, scale, false, ink)?,
+            gfx.text_brush(
+                &look.clock,
+                scale * f32::from(look.widgets.clock_size) / 13.0,
+                false,
+                ink,
+            )?,
             Action::Clock,
         ));
-        items.push((gfx.control_center_brush(scale, ink)?, Action::QuickSettings));
+        items.push((
+            gfx.control_center_brush(size * 0.82, ink)?,
+            Action::QuickSettings,
+        ));
         // Privacy indicators, as the Windows tray shows them: something is
         // using the microphone or camera right now.
         let privacy = status.privacy;
@@ -365,7 +379,7 @@ impl MenuBar {
         match status.network {
             Network::Wifi { bars, has_internet } => {
                 items.push((
-                    gfx.wifi_brush(bars, has_internet, scale, ink)?,
+                    gfx.wifi_brush(bars, has_internet, size, ink)?,
                     Action::Network,
                 ));
             }
@@ -392,11 +406,11 @@ impl MenuBar {
             if status.battery_percentage {
                 battery_label = Some((
                     items.len(),
-                    gfx.text_brush(&format!("{}%", battery.percent), scale, false, ink)?,
+                    gfx.text_brush(&format!("{}%", battery.percent), size, false, ink)?,
                 ));
             }
             items.push((
-                gfx.battery_brush(battery.percent, battery.charging, battery.saver, scale, ink)?,
+                gfx.battery_brush(battery.percent, battery.charging, battery.saver, size, ink)?,
                 Action::Power,
             ));
         }
@@ -405,21 +419,22 @@ impl MenuBar {
             let value = device
                 .percent
                 .map_or_else(|| "—".to_owned(), |percent| format!("{percent}%"));
-            accessory_labels.push((items.len(), gfx.text_brush(&value, scale, false, ink)?));
+            accessory_labels.push((items.len(), gfx.text_brush(&value, size, false, ink)?));
             let icon = match device.kind {
                 AccessoryKind::Mouse => glyph::MOUSE,
                 AccessoryKind::Headset => glyph::HEADSET,
             };
-            items.push((symbol(&[(icon, 1.0)])?, Action::AccessoryIndicator));
+            let item = match device.kind {
+                AccessoryKind::Headset => tall(icon)?,
+                AccessoryKind::Mouse => symbol(&[(icon, 1.0)])?,
+            };
+            items.push((item, Action::AccessoryIndicator));
         }
         if let Some(language) = &look.input {
-            items.push((
-                gfx.input_brush(language, scale, ink)?,
-                Action::InputLanguage,
-            ));
+            items.push((gfx.input_brush(language, size, ink)?, Action::InputLanguage));
         }
         for icon in look.tray.icons().iter().rev() {
-            let side = px(16.0);
+            let side = (15.0 * size).round();
             items.push((
                 LabelBrush {
                     brush: gfx.icon_brush(&icon.image, side as u32)?,
@@ -449,7 +464,7 @@ impl MenuBar {
             {
                 right -= label.width;
                 place(&layers, label, right, 0.0)?;
-                right -= px(6.0);
+                right -= (6.0 * size).round();
             }
             let left = right - item.width;
             place(&layers, item, left, 0.0)?;
@@ -462,9 +477,9 @@ impl MenuBar {
             // The battery icon and its percentage form one control.
             // Accessory readings are passive status indicators, not controls.
             if *action != Action::AccessoryIndicator {
-                self.zones.push((left - slop, zone_right + slop, *action));
+                self.zones.push((left - reach, zone_right + reach, *action));
             }
-            right = left - px(ITEM_GAP);
+            right = left - gap;
         }
 
         // From the screen's edge, as macOS's Apple menu, so a flick of the

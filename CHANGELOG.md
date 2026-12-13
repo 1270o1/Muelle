@@ -10,6 +10,12 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- The options for the size of the icons and the clock are grouped in their own
+  card in Settings.
+- The items on the right of the menu bar have their own size and spacing, the
+  date its own size, and their icons are even.
+- The menu bar clock can show the full date, the weekday and day, or only the
+  time.
 - A Launchpad, chosen under Settings → Search → Search style: a full-screen grid
   of all apps with a search field, Pinned, Recommended, the user and the power
   button, opened from a new dock icon. Hold the left button, or right-click, on
@@ -41,6 +47,12 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- Las opciones de tamaño de los iconos y del reloj quedan agrupadas en su
+  propia tarjeta en Ajustes.
+- Los elementos de la derecha de la barra tienen su propio tamaño y
+  separación, la fecha su propio tamaño, y sus iconos quedan parejos.
+- El reloj de la barra puede mostrar la fecha completa, el día de la semana con
+  su número, o solo la hora.
 - Un Launchpad, que se elige en Ajustes → Búsqueda → Estilo de búsqueda: una
   cuadrícula a pantalla completa con todas las aplicaciones, un campo de
   búsqueda, Ancladas, Recomendado, el usuario y el botón de encendido, abierta

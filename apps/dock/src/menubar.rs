@@ -41,7 +41,8 @@ mod mascot_tests;
 
 use anyhow::Result;
 use muelle_config::{
-    IslandPosition, IslandStyle, Language, MenuBarIcon, PlayerStyle, UsageGauge, UsageGrouping,
+    ClockFormat, IslandPosition, IslandStyle, Language, MenuBarIcon, PlayerStyle, UsageGauge,
+    UsageGrouping,
 };
 use muelle_shell::{
     accessories::{Kind as AccessoryKind, Snapshot as AccessorySnapshot},
@@ -297,6 +298,11 @@ pub struct MenuBarWidgets {
     /// `(between AIs, inside one)` set by hand; `None` lays them out alone.
     pub usage_spacing: Option<(u8, u8)>,
     pub player_style: PlayerStyle,
+    /// Size and spacing of the items on the right, in logical pixels.
+    pub icon_size: u8,
+    pub icon_spacing: u8,
+    pub clock_format: ClockFormat,
+    pub clock_size: u8,
     /// Claude Code notices under the island.
     pub claude_notices: bool,
     pub island_merged: bool,
@@ -322,6 +328,10 @@ impl Default for MenuBarWidgets {
             usage_gauge: UsageGauge::Classic,
             usage_spacing: None,
             player_style: PlayerStyle::Classic,
+            icon_size: 15,
+            icon_spacing: 16,
+            clock_format: ClockFormat::Full,
+            clock_size: 13,
             claude_notices: false,
             island_merged: false,
         }
