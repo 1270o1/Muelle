@@ -10,6 +10,7 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- The card player shows its source switcher on top.
 - Some Bluetooth headphones report their battery in a different place from
   other devices: it is now read there too, so it shows.
 - The mouse wheel, or two fingers on a touchpad, over the speaker icon or a
@@ -56,6 +57,7 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- La tarjeta del reproductor muestra arriba el cambio de aplicación.
 - Algunos audífonos Bluetooth informan su batería en un lugar distinto al de
   otros dispositivos: ahora también se lee allí, y ya aparece.
 - La rueda del mouse, o dos dedos en el panel táctil, sobre el icono del

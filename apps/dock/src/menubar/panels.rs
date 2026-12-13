@@ -17,7 +17,7 @@ use crate::{
 
 use super::{
     Island, IslandAction, LibraryListHit, LibrarySearchHit, LibraryViewport, Look, MenuBar,
-    PLAYER_CARD_HEIGHT, PLAYER_CARD_ROW, ProgressControls, Span, UsageViewport, VolumeControls,
+    PLAYER_CARD_ROW, PLAYER_SOURCE_HEIGHT, ProgressControls, Span, UsageViewport, VolumeControls,
     VolumeTrack,
     controls::virtual_window,
     glyph,
@@ -1039,9 +1039,16 @@ impl MenuBar {
         let ink = geometry.ink();
         let row = px(PLAYER_CARD_ROW);
         let several = track.players.len() > 1;
+        // With several players their switcher goes on top, so the song's
+        // buttons and timeline stay below it.
+        let shift = if several {
+            px(PLAYER_SOURCE_HEIGHT)
+        } else {
+            0.0
+        };
         let accent = rgba(37, 99, 235, 255);
         let art = px(46.0);
-        let (art_x, art_y) = (px(18.0), ((row - art) / 2.0).round());
+        let (art_x, art_y) = (px(18.0), shift + ((row - art) / 2.0).round());
         if let Some(cover) = cover {
             let image = add_visual(c, layers, &cover.cast()?, art_x, art_y, art, art)?;
             let circle = c.CreateRoundedRectangleGeometry()?;
@@ -1073,7 +1080,7 @@ impl MenuBar {
             )?;
         }
         if several {
-            self.draw_card_sources(gfx, layers, geometry, track, px(PLAYER_CARD_HEIGHT))?;
+            self.draw_card_sources(gfx, layers, geometry, track, px(10.0))?;
         }
 
         // Controls from the right edge: next, play (filled), previous.
@@ -1109,7 +1116,7 @@ impl MenuBar {
                 small,
             ),
         ] {
-            let y = ((row - size) / 2.0).round();
+            let y = shift + ((row - size) / 2.0).round();
             let main = matches!(control, MediaControl::PlayPause);
             if main {
                 add_rounded_box(c, layers, x, y, size, size, size / 2.0, accent, None)?;
@@ -1137,13 +1144,14 @@ impl MenuBar {
         let has_artist = !track.artist.trim().is_empty();
         let title =
             gfx.text_brush_fitted(track_title(track), geometry.scale, 13.0, true, ink, width)?;
-        let title_y = if has_artist {
-            px(17.0)
-        } else if track.timeline.is_some() {
-            px(26.0)
-        } else {
-            ((row - title.height) / 2.0).round()
-        };
+        let title_y = shift
+            + if has_artist {
+                px(17.0)
+            } else if track.timeline.is_some() {
+                px(26.0)
+            } else {
+                ((row - title.height) / 2.0).round()
+            };
         add_visual(
             c,
             layers,
@@ -1161,7 +1169,7 @@ impl MenuBar {
                 layers,
                 &artist.brush.cast()?,
                 text_x,
-                px(36.0),
+                shift + px(36.0),
                 artist.width,
                 artist.height,
             )?
@@ -1170,7 +1178,7 @@ impl MenuBar {
 
         // The second row: the library under the artwork, the volume under
         // the track, shuffle and repeat under previous and next.
-        let modes_y = px(79.0);
+        let modes_y = shift + px(79.0);
         let button = px(28.0);
         self.draw_library_button(
             gfx,
@@ -1221,7 +1229,7 @@ impl MenuBar {
         let Some(timeline) = track.timeline else {
             return Ok(());
         };
-        let top = px(61.0);
+        let top = shift + px(61.0);
         if track.seekable() {
             self.island_hits.push(geometry.hit(
                 text_x,
@@ -1277,7 +1285,7 @@ impl MenuBar {
         Ok(())
     }
 
-    /// `‹ name · 1/2 ›` under the card: which player it shows, and the arrows
+    /// `‹ name · 1/2 ›` on top of the card: which player it shows, and the arrows
     /// that change it.
     fn draw_card_sources(
         &mut self,
