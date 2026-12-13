@@ -23,6 +23,9 @@ copia la sección de la versión que se publica a la release de GitHub.
   tinted glass in the Windows accent or a colour of your own.
 - Launchpad opens over your wallpaper, animated ones such as Wallpaper
   Engine's included, blurred or sharp and dimmed to taste: Settings → Search.
+- Clicking a tray icon in the menu bar brings back an app that closes to the
+  tray: its window comes to the front instead of opening behind others or not
+  at all.
 
 ### Español
 
@@ -62,6 +65,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   abre la lista de Windows para pedir su contraseña. Antes el icono abría la
   lista de Windows al pie de la pantalla.
   
+- Al hacer clic en un icono de la bandeja en la barra de menús, una aplicación
+  que se cierra a la bandeja vuelve: su ventana pasa al frente en vez de abrirse
+  detrás de otras o no abrirse.
+
 ## [0.1.38]
 
 ### English
