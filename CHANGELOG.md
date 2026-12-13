@@ -10,6 +10,7 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- The card player shows its source switcher on top.
 - A Launchpad, chosen under Settings → Search → Search style: a full-screen grid
   of all apps with a search field, Pinned, Recommended, the user and the power
   button, opened from a new dock icon. Hold the left button, or right-click, on
@@ -41,6 +42,7 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- La tarjeta del reproductor muestra arriba el cambio de aplicación.
 - Un Launchpad, que se elige en Ajustes → Búsqueda → Estilo de búsqueda: una
   cuadrícula a pantalla completa con todas las aplicaciones, un campo de
   búsqueda, Ancladas, Recomendado, el usuario y el botón de encendido, abierta
