@@ -213,6 +213,9 @@ pub struct Config {
     pub menu_bar_clock_size: u8,
     /// The notch grows into its popup, as one piece.
     pub menu_bar_island_merged: bool,
+    /// The grown notch takes the colour of what is playing, as a solid shape,
+    /// instead of the theme's material.
+    pub menu_bar_island_cover_tint: bool,
     /// Claude Code notices (finished, permission request) in the menu bar;
     /// installs hooks in Claude Code's settings.
     pub menu_bar_island_ai_notices: bool,
@@ -1011,6 +1014,7 @@ impl Default for Config {
             menu_bar_clock_format: ClockFormat::Full,
             menu_bar_clock_size: 13,
             menu_bar_island_merged: false,
+            menu_bar_island_cover_tint: false,
             menu_bar_island_ai_notices: false,
             menu_bar_clock_target: None,
             menu_bar_circle: true,

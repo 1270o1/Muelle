@@ -10,6 +10,9 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- The expanded notch keeps its curved top with every theme.
+- An option gives the expanded island the colour of the song's cover, as one
+  solid shape with its curved top.
 - AI usage can show the weekly limit in the bar, or hide the percentages; the
   panel draws a bar for the weekly limit too.
 - The card player shows its source switcher on top.
@@ -59,6 +62,9 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- La muesca expandida conserva su curva superior con cualquier tema.
+- Una opción hace que la isla expandida tome el color de la carátula, como una
+  sola pieza sólida con su curva superior.
 - El uso de IA puede mostrar en la barra el límite semanal u ocultar los
   porcentajes; el panel dibuja también la barra del límite semanal.
 - La tarjeta del reproductor muestra arriba el cambio de aplicación.

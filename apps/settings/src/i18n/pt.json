@@ -136,6 +136,8 @@
   "menuBarPlayerStyleCard": "Cartão",
   "menuBarIslandMerged": "Expandir em uma só peça",
   "menuBarIslandMergedHint": "A ilha cresce com o painel em uma só peça, acompanhando o tema do Muelle.",
+  "menuBarIslandCoverTint": "Cor da música",
+  "menuBarIslandCoverTintHint": "A ilha expandida assume a cor da capa em vez do tema.",
   "menuBarIslandAiNotices": "Avisos do Claude",
   "menuBarUsagePercent": "Mostrar as porcentagens na barra",
   "menuBarUsageWeekly": "Mostrar o limite semanal na barra",

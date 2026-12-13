@@ -36,7 +36,7 @@ use super::{
         island_providers, island_surface, move_triggers, panel_span, popup_surface,
         prepare_bubble_music, prepare_notch_music_width, track_title, trigger_layout_sized,
     },
-    merged::{MergedClip, Reveal, content_span, merged_span, merged_surface},
+    merged::{MergedClip, Reveal, content_span, merged_span, merged_surface, tint_of, tint_panel},
     network_panel::network_span_under,
     paint::{add_rounded_box, add_visual, retained_rounded_box, rgba},
     pressed_fill,
@@ -1071,6 +1071,10 @@ impl MenuBar {
                 let height = px(look.panel_height());
                 self.panel_span = merged_span(row_span, desired, width, look.scale);
                 let panel_group = c.CreateContainerVisual()?;
+                let cover = look
+                    .track
+                    .as_ref()
+                    .and_then(|track| track.artwork.as_deref());
                 let (content, group, clip) = merged_surface(
                     gfx,
                     look,
@@ -1079,6 +1083,10 @@ impl MenuBar {
                     self.panel_span,
                     bar_height,
                     height,
+                    // Only the player takes the cover's colour; the AI usage keeps
+                    // the chosen theme.
+                    (look.widgets.island_cover_tint && kind == Island::Music)
+                        .then(|| tint_of(cover, look.light)),
                 )?;
                 let inner = content_span(self.panel_span, look.scale);
                 let geometry = IslandGeometry::new(inner, bar_height, look);
@@ -1153,6 +1161,20 @@ impl MenuBar {
                 height,
                 px(if card { 22.0 } else { PANEL_RADIUS }),
             )?;
+            if look.widgets.island_cover_tint && kind == Island::Music {
+                let cover = look
+                    .track
+                    .as_ref()
+                    .and_then(|track| track.artwork.as_deref());
+                tint_panel(
+                    gfx,
+                    look,
+                    &content,
+                    Vector2::new(geometry.width, height),
+                    px(if card { 22.0 } else { PANEL_RADIUS }),
+                    tint_of(cover, look.light),
+                )?;
+            }
             match kind {
                 Island::Music => {
                     if let Some(track) = &look.track {

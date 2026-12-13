@@ -136,6 +136,8 @@
   "menuBarPlayerStyleCard": "Carte",
   "menuBarIslandMerged": "Se déployer d’un seul tenant",
   "menuBarIslandMergedHint": "L’île grandit avec son panneau d’un seul tenant et suit le thème de Muelle.",
+  "menuBarIslandCoverTint": "Couleur de la chanson",
+  "menuBarIslandCoverTintHint": "L'île déployée prend la couleur de la pochette au lieu du thème.",
   "menuBarIslandAiNotices": "Alertes de Claude",
   "menuBarUsagePercent": "Afficher les pourcentages dans la barre",
   "menuBarUsageWeekly": "Afficher la limite hebdomadaire dans la barre",

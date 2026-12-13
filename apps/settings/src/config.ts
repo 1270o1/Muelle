@@ -239,6 +239,7 @@ export interface Config {
   menuBarPlayerStyle?: PlayerStyle;
   /** The notch grows as one piece with its panel; off by default. */
   menuBarIslandMerged?: boolean;
+  menuBarIslandCoverTint?: boolean;
   /** Claude Code notices in the bar; off by default, installs its hooks. */
   menuBarIslandAiNotices?: boolean;
   showIndicators: boolean;

@@ -136,6 +136,8 @@
   "menuBarPlayerStyleCard": "कार्ड",
   "menuBarIslandMerged": "एक ही टुकड़े में फैलाएँ",
   "menuBarIslandMergedHint": "आइलैंड अपने पैनल के साथ एक ही हिस्से में बढ़ता है और Muelle की थीम के अनुसार ढलता है।",
+  "menuBarIslandCoverTint": "गाने का रंग",
+  "menuBarIslandCoverTintHint": "फैला हुआ आइलैंड थीम की जगह गाने के कवर का रंग लेता है।",
   "menuBarIslandAiNotices": "Claude की सूचनाएँ",
   "menuBarUsagePercent": "बार में प्रतिशत दिखाएँ",
   "menuBarUsageWeekly": "बार में साप्ताहिक सीमा दिखाएँ",
