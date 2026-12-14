@@ -67,7 +67,7 @@ use muelle_core::{
 use muelle_shell::{
     appbar::AppBar,
     end_task::PreparedEndTask,
-    jumplist, power,
+    jumplist, launcher, power,
     recycle_bin::BinWatch,
     tracker::{TrackedWindow, WindowTracker},
 };
@@ -172,6 +172,8 @@ const APP_BADGES_CHANGED: u32 = WM_APP + 14;
 /// The dock's first frame is on screen: the menu bar can start (see
 /// `App::start_menu_bar`).
 const MENU_BAR_START: u32 = WM_APP + 15;
+/// A tap of the Windows key, taken from Start (see `App::watch_win_key`).
+const START_FROM_KEY: u32 = WM_APP + 16;
 /// Shows the dock's window anyway if that word never comes.
 const DOCK_MOVED_LIMIT: std::time::Duration = std::time::Duration::from_millis(400);
 const TASKBAR_PREFS_CHANGED: u32 = WM_APP + 10;
@@ -455,7 +457,8 @@ fn window_of(id: &str) -> Option<isize> {
 /// messages back to the dock.
 pub(crate) enum Outside {
     Open(String),
-    OpenStart,
+    /// Start, beside the dock icon it was opened from when there is one.
+    OpenStart(Option<launcher::StartAnchor>),
     OpenLaunchpad,
     Activate(Vec<isize>),
     Minimize(Vec<isize>),
@@ -756,6 +759,21 @@ impl Stage {
         }
     }
 
+    /// Where Start opens for the Start icon at `rect` (dock coordinates):
+    /// just off it, away from the screen edge.
+    fn start_anchor(&self, rect: Rect) -> launcher::StartAnchor {
+        let point = self.beside(rect, (self.gap / 2.0).round() as i32);
+        launcher::StartAnchor {
+            x: point.x,
+            y: point.y,
+            side: match self.frame.edge {
+                DockEdge::Bottom => launcher::Side::Above,
+                DockEdge::Left => launcher::Side::Right,
+                DockEdge::Right => launcher::Side::Left,
+            },
+        }
+    }
+
     /// Which way a menu or popup for an icon opens: away from the edge.
     fn menu_placement(&self) -> menu::Placement {
         match self.frame.edge {
@@ -922,6 +940,12 @@ pub(crate) struct App {
     /// The icon following the pointer while an app is dragged out of a group.
     ghost: Option<DragGhost>,
     menu_open: bool,
+    /// Start is in front: an auto-hiding dock stays out under it, as the
+    /// macOS Dock does under Launchpad.
+    start_open: bool,
+    /// Takes taps of the Windows key while Start opens on the pointer's
+    /// display (`Config::start_on_pointer_display`).
+    win_key: Option<muelle_shell::winkey::WinKey>,
     /// The crab, while it is out (see `perform`).
     mascot: Option<mascot::Mascot>,
     companion: companion::State,

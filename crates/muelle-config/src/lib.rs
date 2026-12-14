@@ -98,6 +98,10 @@ pub struct Config {
     pub dock_density: DockDensity,
     pub dock_auto_hide_speed: DockAutoHideSpeed,
     pub show_start: bool,
+    /// A tap of the Windows key opens Start on the display with the pointer,
+    /// beside its dock's Start icon, rather than on the primary display.
+    /// Off by default: Muelle then leaves the key alone.
+    pub start_on_pointer_display: bool,
     pub show_trash: bool,
     pub show_downloads: bool,
     /// Keep Explorer pinned; otherwise it appears only while its windows are open.
@@ -971,6 +975,7 @@ impl Default for Config {
             dock_density: DockDensity::Normal,
             dock_auto_hide_speed: DockAutoHideSpeed::Fast,
             show_start: true,
+            start_on_pointer_display: false,
             show_trash: true,
             show_downloads: true,
             pin_explorer: true,

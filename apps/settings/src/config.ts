@@ -160,6 +160,8 @@ export interface Config {
   iconTileColors?: Record<string, string>;
   dockAutoHideSpeed: DockAutoHideSpeed;
   showStart: boolean;
+  /** A tap of the Windows key opens Start on the display with the pointer. */
+  startOnPointerDisplay?: boolean;
   showTrash: boolean;
   showDownloads: boolean;
   pinExplorer: boolean;

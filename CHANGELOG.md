@@ -8,6 +8,22 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ## [Unreleased]
 
+### English
+
+- Start opens on the display whose dock it was clicked on, centred above the
+  dock, instead of always on the main display. An auto-hiding dock comes out
+  with Start on Start's display, whatever opened it, and stays out while it is
+  open. An option in Settings → Dock has a tap of the Windows key open Start
+  on the display with the pointer too.
+
+### Español
+
+- Inicio se abre en la pantalla del dock donde se pulsó, centrado sobre el
+  dock, en vez de siempre en la pantalla principal. Un dock que se oculta solo
+  aparece con Inicio en su pantalla, lo abra lo que lo abra, y se queda a la
+  vista mientras está abierto. Una opción en Ajustes → Dock hace que la tecla
+  Windows abra Inicio también en la pantalla del puntero.
+
 ## [0.1.39]
 
 ### English

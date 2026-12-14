@@ -1,6 +1,6 @@
 mod flyouts;
 mod panels;
-pub use panels::{Origin, follow_panel};
+pub use panels::{Origin, Side, StartAnchor, follow_panel};
 
 use std::{
     sync::atomic::{AtomicBool, AtomicI64, AtomicIsize, Ordering},
@@ -279,6 +279,41 @@ fn tap(keys: &[VIRTUAL_KEY]) {
     unsafe {
         SendInput(&inputs, size_of::<INPUT>() as i32);
     }
+}
+
+/// Opens Start beside the dock icon at `anchor`, on that icon's display.
+pub fn open_start_menu_from(anchor: StartAnchor) {
+    panels::arm_start(anchor);
+    open_start_menu();
+}
+
+/// Whether `window` is Start's own window, which Windows shows (uncloaks)
+/// when Start opens and hides (cloaks) when it closes.
+pub fn is_start_window(window: HWND) -> bool {
+    panels::is_start_window(window)
+}
+
+/// Whether Start is showing, for a check after a show or hide event of its
+/// window was missed.
+pub fn start_is_shown() -> bool {
+    panels::start_is_shown()
+}
+
+/// A point on the display Start shows on.
+pub fn start_point() -> Option<POINT> {
+    panels::start_point()
+}
+
+/// A window was hidden (`EVENT_OBJECT_CLOAKED`): Start's host goes back to
+/// where Windows keeps it, if Start was opened on another display.
+pub fn start_hidden(window: HWND) {
+    panels::start_hidden(window);
+}
+
+/// Puts Start's host back where Windows keeps it, when the dock starts or
+/// exits.
+pub fn restore_start_menu() {
+    panels::restore_start();
 }
 
 /// Opens the Windows Start menu, or closes it if it is open, as the Windows

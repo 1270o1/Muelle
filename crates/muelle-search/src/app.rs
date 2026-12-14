@@ -64,9 +64,9 @@ use crate::state::{DROP_MS, HOLD_MS, Held, Launch};
 use crate::strings::{self, Strings};
 use crate::textfield::TextField;
 use crate::uninstall::{self, Removal};
-use crate::winkey::WinKey;
 use crate::{dates, hotkey, shell, surface};
 use muelle_shell::tiles;
+use muelle_shell::winkey::WinKey;
 
 mod launch;
 
@@ -594,7 +594,7 @@ impl App {
         if !self.config.launchpad() {
             self.win_key = None;
         } else if self.win_key.is_none() {
-            self.win_key = WinKey::watch(self.window);
+            self.win_key = WinKey::watch(self.window, search_link::SHOW_LAUNCHPAD);
         }
     }
 
