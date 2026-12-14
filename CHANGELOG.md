@@ -22,9 +22,13 @@ copia la sección de la versión que se publica a la release de GitHub.
   volume slider changes the volume without clicking.
 - The popups under the bar's icons open downwards and close upwards, without
   moving to the sides.
-- Resting the pointer on the battery or the speaker shows its percentage.
-- With the clock showing only the time, resting the pointer on it shows the
-  weekday and date below.
+- Resting the pointer on the battery or the speaker shows its percentage in
+  Windows' own tooltip, and on a clock that shows only the time, the weekday
+  and date. The bar stays as it is: nothing opens under the icon.
+- Clicking the speaker always opens the volume slider: it sometimes closed at
+  once, when another popup of the bar was still closing.
+- Opening a menu or popup from the menu bar closes the hidden icons' flyout,
+  which stayed open behind it.
 - The options for the size of the icons and the clock are grouped in their own
   card in Settings.
 - The items on the right of the menu bar have their own size and spacing, the
@@ -68,7 +72,10 @@ copia la sección de la versión que se publica a la release de GitHub.
 - The theme picker shows three columns of previews.
 - The mascot picker shows four characters per row.
 - Spotlight opens with Win+S by default, replacing Windows Search while the
-  Spotlight or Both styles are active.
+  Spotlight or Both styles are active. Win+Shift+S and Windows' other Win
+  shortcuts keep working. After recording another shortcut, *Use Win+S* in
+  Settings → Search brings it back, as Windows keeps that combination from
+  being recorded.
 
 ### Español
 
@@ -84,9 +91,14 @@ copia la sección de la versión que se publica a la release de GitHub.
   altavoz o un control de volumen cambia el volumen sin hacer clic.
 - Los recuadros bajo los iconos de la barra bajan al abrirse y suben al
   cerrarse, sin moverse hacia los lados.
-- Al poner el cursor sobre la batería o el altavoz aparece su porcentaje.
-- Con el reloj en «solo la hora», al poner el cursor encima aparecen debajo el
-  día de la semana y la fecha.
+- Al poner el cursor sobre la batería o el altavoz aparece su porcentaje en la
+  información sobre herramientas de Windows, y sobre un reloj con solo la hora,
+  el día de la semana y la fecha. La barra no cambia: no se abre nada bajo el
+  icono.
+- Al pulsar el altavoz siempre se abre el control de volumen: a veces se
+  cerraba al instante, si otro recuadro de la barra aún se estaba cerrando.
+- Abrir un menú o recuadro desde la barra superior cierra el panel de iconos
+  ocultos, que se quedaba abierto detrás.
 - Las opciones de tamaño de los iconos y del reloj quedan agrupadas en su
   propia tarjeta en Ajustes.
 - Los elementos de la derecha de la barra tienen su propio tamaño y
@@ -114,25 +126,6 @@ copia la sección de la versión que se publica a la release de GitHub.
   de Wallpaper Engine, difuminado o nítido y atenuado al gusto: Ajustes →
   Búsqueda.
 
-- The menu bar's network icon opens a menu under it, as the Wi-Fi menu does
-  on macOS: the network you are connected through and whether it reaches the
-  internet, then *Other Networks…* and *Network Settings…*. *Other
-  Networks…* shows the Wi-Fi networks in the same menu, in the order of
-  Windows' own list: a switch to turn Wi-Fi on or off, the connected network
-  with *Disconnect*, the networks in range, and Windows' Wi-Fi settings.
-  Clicking a saved or open network joins it; a new secured network opens
-  Windows' list to ask for its password. The icon used to open Windows' list
-  at the bottom of the screen.
-
-- El icono de red de la barra superior abre un menú bajo él, como el menú
-  Wi-Fi de macOS: la red por la que estás conectado y si llega a internet, y
-  después *Otras redes…* y *Configuración de red…*. *Otras redes…* muestra
-  las redes Wi-Fi en el mismo menú, en el orden de la lista de Windows: un
-  interruptor para activar o desactivar el Wi-Fi, la red conectada con
-  *Desconectar*, las redes al alcance y la configuración Wi-Fi de Windows.
-  Al pulsar una red guardada o abierta se conecta; una red protegida nueva
-  abre la lista de Windows para pedir su contraseña. Antes el icono abría la
-  lista de Windows al pie de la pantalla.
 - Los programas que se abren desde el Dock o sus listas de accesos, y los
   desinstaladores que se inician desde Launchpad, empiezan en su propia carpeta, como desde la barra de tareas de
   Windows, en lugar de en la de Muelle. Los programas que buscan sus archivos
@@ -158,7 +151,10 @@ copia la sección de la versión que se publica a la release de GitHub.
 - El selector de tema muestra las vistas previas en tres columnas.
 - El selector de mascotas muestra cuatro personajes por fila.
 - Spotlight se abre con Win+S de forma predeterminada y reemplaza la búsqueda
-  de Windows mientras está activo el estilo Spotlight o Ambos.
+  de Windows mientras está activo el estilo Spotlight o Ambos. Win+Mayús+S y
+  los demás atajos de Windows siguen funcionando. Tras grabar otro atajo,
+  *Usar Win+S* en Ajustes → Búsqueda lo recupera, ya que Windows no deja
+  grabar esa combinación.
 
 ## [0.1.38]
 

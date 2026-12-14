@@ -370,6 +370,7 @@
   "searchShortcutHint": "Cliquez, puis saisissez le nouveau raccourci.",
   "searchShortcutRecording": "Appuyez sur un raccourci, ou sur Échap pour annuler.",
   "searchShortcutInvalid": "Utilisez Ctrl, Alt ou Win avec une lettre, un chiffre, une touche F ou Espace.",
+  "searchShortcutReset": "Utiliser {shortcut}",
   "searchShortcutTaken": "Une autre application utilise ce raccourci. {shortcut} fonctionne à la place.",
   "searchShortcutNone": "Aucun raccourci disponible. Utilisez le bouton de recherche de la barre des menus.",
   "searchNotRunning": "La recherche n’est pas lancée. Elle démarre avec le dock.",

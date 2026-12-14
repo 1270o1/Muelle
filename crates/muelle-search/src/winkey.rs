@@ -361,6 +361,7 @@ mod tests {
             KeyAction::Pass
         );
         assert_eq!(tap.release(SEARCH_KEY, true), KeyAction::Pass);
-        assert_eq!(tap.release(WIN, true), KeyAction::Launchpad);
+        // A combination, not a tap: Windows opens its own search.
+        assert_eq!(tap.release(WIN, true), KeyAction::Pass);
     }
 }

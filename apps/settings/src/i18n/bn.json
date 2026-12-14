@@ -359,6 +359,7 @@
   "searchShortcutHint": "ক্লিক করে নতুন শর্টকাট চাপুন।",
   "searchShortcutRecording": "শর্টকাট চাপুন, বাতিল করতে Esc।",
   "searchShortcutInvalid": "কোনো অক্ষর, সংখ্যা, F কী বা Space-এর সঙ্গে Ctrl, Alt বা Win ব্যবহার করুন।",
+  "searchShortcutReset": "{shortcut} ব্যবহার করুন",
   "searchShortcutTaken": "অন্য অ্যাপ এই শর্টকাট ব্যবহার করছে। এর বদলে {shortcut} কাজ করে।",
   "searchShortcutNone": "কোনো শর্টকাট নেই। মেনু বারের অনুসন্ধান বোতাম ব্যবহার করুন।",
   "searchNotRunning": "অনুসন্ধান চলছে না। এটি ডকের সঙ্গে শুরু হয়।",

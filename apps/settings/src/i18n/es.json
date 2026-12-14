@@ -359,6 +359,7 @@
   "searchShortcutHint": "Haz clic y pulsa el nuevo atajo.",
   "searchShortcutRecording": "Pulsa un atajo, o Esc para cancelar.",
   "searchShortcutInvalid": "Usa Ctrl, Alt o Win con una letra, un número, una tecla F o Espacio.",
+  "searchShortcutReset": "Usar {shortcut}",
   "searchShortcutTaken": "Otra app usa este atajo. En su lugar funciona {shortcut}.",
   "searchShortcutNone": "No hay ningún atajo disponible. Usa el botón de búsqueda de la barra de menús.",
   "searchNotRunning": "La búsqueda no está en marcha. Se inicia con el dock.",

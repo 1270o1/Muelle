@@ -370,6 +370,7 @@
   "searchShortcutHint": "क्लिक करें, फिर नया शॉर्टकट दबाएँ।",
   "searchShortcutRecording": "शॉर्टकट दबाएँ, या रद्द करने के लिए Esc।",
   "searchShortcutInvalid": "किसी अक्षर, अंक, F कुंजी या Space के साथ Ctrl, Alt या Win का उपयोग करें।",
+  "searchShortcutReset": "{shortcut} का उपयोग करें",
   "searchShortcutTaken": "कोई दूसरा ऐप यह शॉर्टकट उपयोग कर रहा है। इसके बजाय {shortcut} काम करता है।",
   "searchShortcutNone": "कोई शॉर्टकट उपलब्ध नहीं है। मेन्यू बार का खोज बटन उपयोग करें।",
   "searchNotRunning": "खोज चल नहीं रही है। यह डॉक के साथ शुरू होती है।",

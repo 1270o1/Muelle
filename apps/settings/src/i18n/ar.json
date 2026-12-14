@@ -359,6 +359,7 @@
   "searchShortcutHint": "انقر ثم اضغط الاختصار الجديد.",
   "searchShortcutRecording": "اضغط اختصارًا، أو Esc للإلغاء.",
   "searchShortcutInvalid": "استخدم Ctrl أو Alt أو Win مع حرف أو رقم أو مفتاح F أو المسافة.",
+  "searchShortcutReset": "استخدام {shortcut}",
   "searchShortcutTaken": "يستخدم تطبيق آخر هذا الاختصار. يعمل {shortcut} بدلاً منه.",
   "searchShortcutNone": "لا يتوفر أي اختصار. استخدم زر البحث في شريط القوائم.",
   "searchNotRunning": "البحث غير قيد التشغيل. يبدأ مع شريط الإرساء.",

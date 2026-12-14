@@ -359,6 +359,7 @@
   "searchShortcutHint": "点击后按下新的快捷键。",
   "searchShortcutRecording": "请按下快捷键，按 Esc 取消。",
   "searchShortcutInvalid": "请使用 Ctrl、Alt 或 Win，加字母、数字、F 键或空格。",
+  "searchShortcutReset": "使用 {shortcut}",
   "searchShortcutTaken": "另一个应用正在使用此快捷键。目前可用 {shortcut}。",
   "searchShortcutNone": "没有可用的快捷键。请使用菜单栏的搜索按钮。",
   "searchNotRunning": "搜索尚未运行。它会随程序坞启动。",

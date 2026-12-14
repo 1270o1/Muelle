@@ -370,6 +370,7 @@
   "searchShortcutHint": "Нажмите, затем введите новое сочетание.",
   "searchShortcutRecording": "Нажмите сочетание клавиш или Esc для отмены.",
   "searchShortcutInvalid": "Используйте Ctrl, Alt или Win с буквой, цифрой, клавишей F или пробелом.",
+  "searchShortcutReset": "Использовать {shortcut}",
   "searchShortcutTaken": "Это сочетание занято другим приложением. Вместо него работает {shortcut}.",
   "searchShortcutNone": "Нет доступных сочетаний. Используйте кнопку поиска на верхней панели.",
   "searchNotRunning": "Поиск не запущен. Он запускается вместе с Dock.",

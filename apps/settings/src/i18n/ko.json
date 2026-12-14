@@ -359,6 +359,7 @@
   "searchShortcutHint": "클릭한 뒤 새 단축키를 누르세요.",
   "searchShortcutRecording": "단축키를 누르세요 (취소: Esc).",
   "searchShortcutInvalid": "Ctrl, Alt 또는 Win 키와 문자, 숫자, F 키 또는 Space를 조합하세요.",
+  "searchShortcutReset": "{shortcut} 사용",
   "searchShortcutTaken": "다른 앱이 이 단축키를 사용 중입니다. 대신 {shortcut}이(가) 동작합니다.",
   "searchShortcutNone": "사용 가능한 단축키가 없습니다. 메뉴 막대의 검색 버튼을 사용하세요.",
   "searchNotRunning": "검색 기능이 실행 중이 아닙니다. 독과 함께 시작됩니다.",
