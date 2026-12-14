@@ -8,6 +8,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ## [Unreleased]
 
+## [0.1.39]
+
 ### English
 
 - The expanded notch keeps its curved top with every theme.
