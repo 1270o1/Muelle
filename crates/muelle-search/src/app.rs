@@ -1488,6 +1488,7 @@ fn rest(window: HWND) {
         && with_app(|app| {
             app.narrowing.clear();
             app.renderer.release();
+            app.forget_launcher_icons();
         })
         .is_some();
     if released {

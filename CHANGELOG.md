@@ -8,6 +8,16 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ## [Unreleased]
 
+### English
+
+- Launchpad uses less memory: only the icons of its first page are read at
+  startup, the rest when it opens, and they are released after it closes.
+
+### Español
+
+- Launchpad usa menos memoria: al iniciar solo se leen los iconos de su primera
+  página, el resto al abrirlo, y se liberan al cerrarlo.
+
 ## [0.1.39]
 
 ### English
