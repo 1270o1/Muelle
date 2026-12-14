@@ -430,12 +430,10 @@
   "searchKeywordAdd": "추가",
   "searchActionError": "검색 기능이 응답하지 않습니다. 독이 실행 중인지 확인하세요.",
   "searchStyle": "검색 방식",
-  "searchStyleHint": "Launchpad는 Dock에 아이콘을 추가합니다. Launchpad만 선택하면 단축키로도 열립니다.",
+  "searchStyleHint": "Launchpad가 시작 메뉴를 대신합니다. Windows 키와 Dock의 시작 버튼으로 열리며, 시작 메뉴에 고정된 앱이 표시됩니다. Win+D 같은 단축키는 그대로 작동하며 Ctrl+Esc로 시작 메뉴를 엽니다. Spotlight는 단축키로 열립니다.",
   "searchStyleSpotlight": "Spotlight",
   "searchStyleLaunchpad": "Launchpad",
   "searchStyleBoth": "둘 다",
-  "searchWindowsKey": "Windows 키로 Launchpad 열기",
-  "searchWindowsKeyHint": "키를 한 번 누르면 시작 메뉴 대신 Launchpad가 열립니다. Win+D 같은 단축키는 그대로 작동하며 Ctrl+Esc로 시작 메뉴를 엽니다.",
   "searchBlur": "배경 화면 흐리게",
   "searchBlurHint": "Launchpad는 배경 화면 위에 열립니다. Wallpaper Engine 같은 움직이는 배경 화면도 지원합니다.",
   "searchBackgroundDim": "어둡게 하기"

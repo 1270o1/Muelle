@@ -151,13 +151,14 @@ pub enum SearchTheme {
 }
 
 /// What the search offers: the search window, the full-screen launcher, or
-/// both.
+/// both. The launcher takes Start's place: the Windows key and the dock's
+/// Start button open it, as they open Start.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum SearchStyle {
-    /// The launcher alone, which the shortcut opens too.
+    /// The launcher alone; the shortcut is left free.
     Launchpad,
-    /// The shortcut opens the search window; the dock's icon the launcher.
+    /// The shortcut opens the search window, the Windows key the launcher.
     Both,
     /// The search window alone. Also what an unknown value from a newer
     /// version reads as (serde needs this fallback last).
@@ -269,8 +270,6 @@ pub struct SearchConfig {
     pub close_on_blur: bool,
 
     pub style: SearchStyle,
-    /// Whether a tap of the Windows key opens the launcher instead of Start.
-    pub windows_key: bool,
     /// Whether the wallpaper behind the launcher is blurred.
     pub launch_blur: bool,
     /// How much that wallpaper is dimmed, per cent.
@@ -328,7 +327,6 @@ impl Default for SearchConfig {
             keep_query: true,
             close_on_blur: true,
             style: SearchStyle::Spotlight,
-            windows_key: false,
             launch_blur: true,
             launch_dim: 30,
             theme: SearchTheme::Dock,
@@ -373,10 +371,17 @@ fn tidy_folders(folders: Vec<String>) -> Vec<String> {
 }
 
 impl SearchConfig {
-    /// Whether the launcher, and so its icon in the dock, is available.
+    /// Whether the launcher is on, and so takes the Windows key and the
+    /// dock's Start button from Start.
     #[must_use]
     pub fn launchpad(&self) -> bool {
         self.enabled && self.style != SearchStyle::Spotlight
+    }
+
+    /// Whether the search window is on, and so claims the shortcut.
+    #[must_use]
+    pub fn spotlight(&self) -> bool {
+        self.enabled && self.style != SearchStyle::Launchpad
     }
 
     /// The shortcut asked for, or the default if the text is not a safe one.
@@ -432,6 +437,24 @@ impl SearchConfig {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_style_says_what_takes_the_shortcut_and_the_windows_key() {
+        let with = |style, enabled| SearchConfig {
+            style,
+            enabled,
+            ..SearchConfig::default()
+        };
+        let opens = |config: SearchConfig| (config.spotlight(), config.launchpad());
+        assert_eq!(opens(with(SearchStyle::Spotlight, true)), (true, false));
+        assert_eq!(opens(with(SearchStyle::Launchpad, true)), (false, true));
+        assert_eq!(opens(with(SearchStyle::Both, true)), (true, true));
+        assert_eq!(opens(with(SearchStyle::Both, false)), (false, false));
+        // The switch of earlier versions is ignored.
+        let old: SearchConfig =
+            serde_json::from_str(r#"{"style":"both","windowsKey":false}"#).unwrap_or_default();
+        assert_eq!(old.style, SearchStyle::Both);
+    }
 
     #[test]
     fn parses_hotkeys() {

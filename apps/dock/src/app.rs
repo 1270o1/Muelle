@@ -313,7 +313,6 @@ const MERGE_SIDE: f32 = 0.25;
 const GROUP_LABEL_CHARS: usize = 48;
 
 const START_ID: &str = "muelle:start";
-const LAUNCHPAD_ID: &str = "muelle:launchpad";
 const WINDOW_ID_PREFIX: &str = "muelle:window:";
 const WINDOW_TITLE_CHARS: usize = 40;
 /// Fraction of a thumbnail slot covered by the app badge (see `scene`).
@@ -428,9 +427,8 @@ enum Role {
     App,
     /// Pinned apps gathered in one icon; a click unfolds them.
     Group,
+    /// Opens Start, or Launchpad while it takes Start's place.
     Start,
-    /// Opens the full-screen launcher.
-    Launchpad,
     /// A minimized window, shown as a live thumbnail.
     Window,
     Folder,

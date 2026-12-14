@@ -5,13 +5,24 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
     HOT_KEY_MODIFIERS, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey,
 };
 
-use muelle_config::{Hotkey, MOD_ALT, MOD_CONTROL, MOD_SHIFT};
+use muelle_config::{Hotkey, MOD_ALT, MOD_CONTROL, MOD_SHIFT, SearchConfig};
 
 const ID: i32 = 1;
 
 pub fn unregister(window: HWND) {
     unsafe {
         let _ = UnregisterHotKey(Some(window), ID);
+    }
+}
+
+/// The search window's shortcut, while the search window is on: with
+/// Launchpad alone, the key is left to other programs.
+pub fn claim(window: HWND, config: &SearchConfig) -> Option<Hotkey> {
+    if config.spotlight() {
+        register(window, config.shortcut())
+    } else {
+        unregister(window);
+        None
     }
 }
 

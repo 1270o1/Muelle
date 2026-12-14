@@ -217,10 +217,8 @@ export function SearchSection({ t, search, onChange, flush }: SearchSectionProps
           <Slider label={t.searchBackgroundDim} value={search.launchDim} min={0} max={80} unit="%"
             onChange={(launchDim) => onChange({ launchDim })} />
         </SubRow>
-        <SubRow label={t.searchWindowsKey} hint={t.searchWindowsKeyHint} open={search.enabled && search.style !== "spotlight"}>
-          <Toggle label={t.searchWindowsKey} checked={search.windowsKey} onChange={(windowsKey) => onChange({ windowsKey })} />
-        </SubRow>
-        <SubRow label={t.searchShortcut} hint={shortcutHint} open={search.enabled}>
+        {/* Launchpad alone opens with the Windows key and leaves the shortcut free. */}
+        <SubRow label={t.searchShortcut} hint={shortcutHint} open={search.enabled && search.style !== "launchpad"}>
           <button
             type="button"
             className={recording ? "push push-primary" : "push"}

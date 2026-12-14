@@ -33,12 +33,16 @@ copia la sección de la versión que se publica a la release de GitHub.
   time.
 - A Launchpad, chosen under Settings → Search → Search style: a full-screen grid
   of all apps with a search field, Pinned, Recommended, the user and the power
-  button, opened from a new dock icon. Hold the left button, or right-click, on
-  an app, file or result for its options: open, run as administrator, open its
-  location, pin, hide or uninstall it; a held app sinks and springs up.
-- With a Launchpad style, Settings → Search can have a tap of the Windows key
-  open it instead of Start. Windows shortcuts keep working, and Ctrl+Esc still
-  opens Start.
+  button. It takes Start's place: the Windows key and the dock's Start button
+  open it, Windows shortcuts such as Win+D keep working, and Ctrl+Esc still
+  opens Start. With Both, the shortcut opens the search window and the Windows
+  key Launchpad; with Launchpad alone, the shortcut is left free. Hold the left
+  button, or right-click, on an app, file or result for its options: open, run
+  as administrator, open its location, pin, hide or uninstall it; a held app
+  sinks and springs up.
+- Launchpad shows the apps pinned to Start, in Start's order, until you pin or
+  unpin one in Launchpad itself (Windows lets no other program pin to Start),
+  and as recommended only recent files that still exist.
 - One Icon style for the Dock and Launchpad, in Settings → Dock:
   each app's own icon, or the same tile for all of them in light, dark, or
   tinted glass in the Windows accent or a colour of your own.
@@ -89,13 +93,18 @@ copia la sección de la versión que se publica a la release de GitHub.
   su número, o solo la hora.
 - Un Launchpad, que se elige en Ajustes → Búsqueda → Estilo de búsqueda: una
   cuadrícula a pantalla completa con todas las aplicaciones, un campo de
-  búsqueda, Ancladas, Recomendado, el usuario y el botón de encendido, abierta
-  desde un icono nuevo del dock. Mantener pulsado o hacer clic derecho sobre una
-  aplicación, archivo o resultado muestra sus opciones: abrir, ejecutar como
-  administrador, abrir su ubicación, anclar, ocultar o desinstalar.
-- Con un estilo con Launchpad, en Ajustes → Búsqueda se puede hacer que la tecla
-  Windows, pulsada sola, lo abra en vez de Inicio. Los atajos de Windows siguen
-  funcionando y Ctrl+Esc abre Inicio.
+  búsqueda, Ancladas, Recomendado, el usuario y el botón de encendido. Ocupa el
+  lugar de Inicio: lo abren la tecla Windows y el botón Inicio del dock, los
+  atajos de Windows como Win+D siguen funcionando y Ctrl+Esc abre Inicio. Con
+  Ambos, el atajo abre la ventana de búsqueda y la tecla Windows, Launchpad;
+  con Launchpad solo, el atajo queda libre. Mantener pulsado o hacer clic
+  derecho sobre una aplicación, archivo o resultado muestra sus opciones:
+  abrir, ejecutar como administrador, abrir su ubicación, anclar, ocultar o
+  desinstalar.
+- Launchpad muestra las aplicaciones ancladas a Inicio, en el orden de Inicio,
+  hasta que anclas o desanclas una en el propio Launchpad (Windows no deja que
+  otro programa ancle a Inicio), y como recomendados solo archivos recientes
+  que siguen existiendo.
 - Un solo Estilo de los iconos para el Dock y Launchpad, en Ajustes →
   Dock: el icono de cada app, o el mismo fondo para todas en claro,
   oscuro o cristal teñido con el color de énfasis de Windows o el que elijas.

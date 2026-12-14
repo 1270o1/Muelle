@@ -299,6 +299,16 @@ pub(super) fn run_outside(outside: Outside) {
 }
 
 impl App {
+    /// What the Start button opens: Launchpad while it takes Start's place,
+    /// as the Windows key does then; otherwise Windows' Start.
+    pub(super) fn open_start(&self) -> Outside {
+        if self.config.search.launchpad() {
+            Outside::OpenLaunchpad
+        } else {
+            Outside::OpenStart
+        }
+    }
+
     /// Turns off the player or AI usage, as its switch in Settings does, and
     /// applies it as any change saved there. Settings keeps the switch to
     /// show it again.
@@ -599,7 +609,7 @@ impl App {
             Role::Separator => {
                 items.push(MenuItem::action(CMD_REMOVE_SEPARATOR, t.remove_from_dock));
             }
-            Role::Start | Role::Launchpad => items.push(MenuItem::action(CMD_OPEN, t.open)),
+            Role::Start => items.push(MenuItem::action(CMD_OPEN, t.open)),
             Role::Window => {
                 items.push(MenuItem::action(CMD_OPEN, t.open));
                 items.push(MenuItem::Separator);
@@ -738,8 +748,7 @@ impl App {
                 self.refresh()?;
                 None
             }
-            CMD_OPEN if role == Role::Start => Some(Outside::OpenStart),
-            CMD_OPEN if role == Role::Launchpad => Some(Outside::OpenLaunchpad),
+            CMD_OPEN if role == Role::Start => Some(self.open_start()),
             CMD_OPEN if role == Role::Window => {
                 window_of(&id).and_then(|hwnd| self.activating(vec![hwnd]))
             }

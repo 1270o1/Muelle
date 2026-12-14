@@ -80,7 +80,6 @@ export interface SearchConfig {
   monitor: SearchMonitor;
   keepQuery: boolean;
   style: SearchStyle;
-  windowsKey: boolean;
   launchBlur: boolean;
   launchDim: number;
   theme: SearchTheme;
