@@ -453,6 +453,9 @@ pub fn show_desktop() {
 /// notification area has keyboard focus even if the taskbar was already
 /// foreground before the click.
 const HIDDEN_ICONS_SETTLE: Duration = Duration::from_millis(50);
+/// If a cold Windows 11 XAML taskbar was still moving keyboard focus to the
+/// chevron when the first Space arrived, send one retry once it settles.
+const HIDDEN_ICONS_RETRY: Duration = Duration::from_millis(220);
 /// How long Win+B may take to give the taskbar the focus at all; past it the
 /// key that opens the flyout is not sent, since it would reach another app.
 const HIDDEN_ICONS_FOCUS_WAIT: Duration = Duration::from_millis(800);
@@ -478,6 +481,16 @@ fn hidden_icons_timings(animations: bool) -> (Duration, Duration) {
     } else {
         (Duration::ZERO, Duration::ZERO)
     }
+}
+
+fn should_retry_hidden_icons(
+    appeared: bool,
+    retried: bool,
+    closing: bool,
+    elapsed: Duration,
+    taskbar_focused: bool,
+) -> bool {
+    !appeared && !retried && !closing && elapsed >= HIDDEN_ICONS_RETRY && taskbar_focused
 }
 /// The notification area's hidden icons, the taskbar's "^" button: Win+B
 /// moves the focus to that button and Space opens it. Not Enter: the button
@@ -547,6 +560,8 @@ pub fn toggle_hidden_icons(anchor: (i32, i32)) {
         // The show event identifies the actual instance. A retained, hidden
         // panel from another display must not take ownership of the veil.
         tap(&[VK_SPACE]);
+        let space_sent = Instant::now();
+        let mut retried_space = false;
         let (veil_duration, fade_duration) =
             hidden_icons_timings(crate::system::animations_enabled());
         let until = Instant::now() + HIDDEN_ICONS_HOLD;
@@ -568,6 +583,16 @@ pub fn toggle_hidden_icons(anchor: (i32, i32)) {
                 HELD_FLYOUT.store(flyout.0 as isize, Ordering::Relaxed);
                 keep_under(flyout, anchor);
                 appeared.get_or_insert_with(Instant::now);
+            } else if should_retry_hidden_icons(
+                appeared.is_some(),
+                retried_space,
+                CLOSING_FLYOUT.load(Ordering::Relaxed),
+                space_sent.elapsed(),
+                // SAFETY: Read-only foreground check so Space never reaches another app.
+                crate::taskbar::is_taskbar(unsafe { GetForegroundWindow() }),
+            ) {
+                retried_space = true;
+                tap(&[VK_SPACE]);
             }
             // Once faded in, the veil is no longer this opening's: closing
             // the flyout veils it again (`veil_closing`), and must stay so.
@@ -1328,6 +1353,54 @@ mod tests {
             hidden_icons_timings(true),
             (HIDDEN_ICONS_VEIL, HIDDEN_ICONS_FADE)
         );
+    }
+
+    #[test]
+    fn hidden_icons_retries_space_once_only_while_taskbar_stays_focused() {
+        assert!(!should_retry_hidden_icons(
+            false,
+            false,
+            false,
+            Duration::from_millis(100),
+            true,
+        ));
+        assert!(should_retry_hidden_icons(
+            false,
+            false,
+            false,
+            HIDDEN_ICONS_RETRY,
+            true,
+        ));
+        // Never retry if the flyout already appeared, already retried, closing,
+        // or the user focused another window.
+        assert!(!should_retry_hidden_icons(
+            true,
+            false,
+            false,
+            HIDDEN_ICONS_RETRY,
+            true,
+        ));
+        assert!(!should_retry_hidden_icons(
+            false,
+            true,
+            false,
+            HIDDEN_ICONS_RETRY,
+            true,
+        ));
+        assert!(!should_retry_hidden_icons(
+            false,
+            false,
+            true,
+            HIDDEN_ICONS_RETRY,
+            true,
+        ));
+        assert!(!should_retry_hidden_icons(
+            false,
+            false,
+            false,
+            HIDDEN_ICONS_RETRY,
+            false,
+        ));
     }
 
     #[test]

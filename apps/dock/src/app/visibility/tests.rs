@@ -70,6 +70,7 @@ impl Fixture {
             target,
             appbar: None,
             dock_mirrors: Vec::new(),
+            desktop_corner: None,
             taskbar_worker: None,
             taskbar_retry: false,
             taskbar_attempts: 0,
@@ -609,6 +610,7 @@ fn native_weather_hover_keeps_the_dock_open_and_disabling_releases_it() -> Resul
         revision: 0,
         language: muelle_config::Language::En,
         temperature_unit: Default::default(),
+        style: Default::default(),
     };
     let make_card = |gfx: &Gfx| {
         Card::new(

@@ -588,6 +588,7 @@ impl App {
             appbar.reserve(side, reservation, strip);
         }
         self.sync_dock_mirrors(screen)?;
+        self.sync_desktop_corner();
         Ok(())
     }
 
@@ -608,6 +609,9 @@ impl App {
         };
         place(self.input, input_zone, visible)?;
         self.raise_cards();
+        if let Some(corner) = &self.desktop_corner {
+            corner.raise();
+        }
         Ok(())
     }
 

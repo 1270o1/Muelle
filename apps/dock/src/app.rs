@@ -904,6 +904,8 @@ pub(crate) struct App {
     snapshots: Vec<(isize, Snapshot)>,
     menubar: Option<MenuBar>,
     dock_mirrors: Vec<mirrors::DockMirror>,
+    /// Bottom-right corner hit target that toggles Show Desktop (issue #211).
+    desktop_corner: Option<crate::desktop_corner::DesktopCorner>,
     edge_watch: Option<EdgeWatch>,
     /// The display a hiding dock was last brought to by resting the pointer
     /// on its edge, as its screen rectangle. Forgotten when the displays

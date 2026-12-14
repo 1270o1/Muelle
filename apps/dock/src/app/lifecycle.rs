@@ -349,6 +349,7 @@ pub fn run() -> Result<()> {
             snapshots: Vec::new(),
             menubar: None,
             dock_mirrors: Vec::new(),
+            desktop_corner: None,
             edge_watch: None,
             dock_display,
             display_ids: Vec::new(),
@@ -511,6 +512,7 @@ pub fn run() -> Result<()> {
         crate::search_worker::launch(app.config.search.enabled);
         app.sync_break_timer();
         app.sync_taskband();
+        app.sync_desktop_corner();
         // The day's greeting, or a new version's celebration; and again
         // after an unlock (see `on_session_change`).
         app.arm_welcome();

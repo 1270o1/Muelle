@@ -581,6 +581,7 @@ impl App {
         // another display.
         let bar_display_fullscreen =
             bar_fullscreen || tracker::display_is_fullscreen(monitor.screen);
+        self.sync_desktop_corner_state(monitor, !bar_display_fullscreen);
         let mut mirror_fullscreen = self.update_dock_mirrors_fullscreen()?;
         let fullscreen = self.dock_monitor().map_or(bar_fullscreen, |dock| {
             if dock.screen == monitor.screen {
@@ -644,6 +645,7 @@ impl App {
         // SAFETY: `self.input` is a live window on this UI thread.
         unsafe {
             if fullscreen
+                || (bar_display_fullscreen && self.desktop_corner.is_some())
                 || ((bar_display_fullscreen || mirror_fullscreen) && self.menubar.is_some())
             {
                 SetTimer(
@@ -679,7 +681,10 @@ impl App {
                 return Err(error);
             }
         }
-        if !fullscreen && (!bar_fullscreen || self.menubar.is_none()) {
+        if !fullscreen
+            && (!bar_display_fullscreen || self.desktop_corner.is_none())
+            && (!bar_fullscreen || self.menubar.is_none())
+        {
             // SAFETY: This UI thread owns the timer.
             unsafe {
                 let _ = KillTimer(Some(self.input), FULLSCREEN_TIMER);
@@ -695,6 +700,32 @@ impl App {
         self.sync_weather();
         self.schedule_bar_tint();
         Ok(())
+    }
+
+    pub(super) fn sync_desktop_corner(&mut self) {
+        let Some(monitor) = primary_monitor() else {
+            return;
+        };
+        let fullscreen = tracker::foreground_is_fullscreen(monitor.screen)
+            || tracker::display_is_fullscreen(monitor.screen);
+        self.sync_desktop_corner_state(monitor, !fullscreen);
+    }
+
+    pub(super) fn sync_desktop_corner_state(&mut self, monitor: Monitor, visible: bool) {
+        if self.desktop_corner.is_none() {
+            match crate::desktop_corner::DesktopCorner::create() {
+                Ok(corner) => self.desktop_corner = Some(corner),
+                Err(error) => {
+                    muelle_shell::log::line(&format!("esquina mostrar escritorio: {error:#}"));
+                    return;
+                }
+            }
+        }
+        if let Some(corner) = &mut self.desktop_corner
+            && let Err(error) = corner.sync(monitor.screen, monitor.scale, visible)
+        {
+            muelle_shell::log::line(&format!("esquina mostrar escritorio: {error:#}"));
+        }
     }
 
     pub(super) fn on_appbar_notice(&mut self, notice: usize) -> Result<()> {

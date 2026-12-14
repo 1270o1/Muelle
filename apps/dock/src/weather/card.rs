@@ -4,6 +4,7 @@ use crate::{
     gfx::{Gfx, Ink, LabelBrush, WeatherGlyph},
 };
 use anyhow::Result;
+use muelle_config::WeatherStyle;
 use std::sync::OnceLock;
 use windows::{
     UI::{
@@ -49,6 +50,8 @@ pub struct Key {
     pub revision: u64,
     pub language: muelle_config::Language,
     pub temperature_unit: muelle_config::WeatherTemperatureUnit,
+    /// What the weather is drawn on; the clock is always on the glass.
+    pub style: muelle_config::WeatherStyle,
 }
 
 impl Key {
@@ -73,6 +76,7 @@ impl Key {
             && self.revision == other.revision
             && self.language == other.language
             && self.temperature_unit == other.temperature_unit
+            && self.style == other.style
     }
 }
 
@@ -305,30 +309,46 @@ pub(crate) fn label(
     Ok(())
 }
 
-fn surface(gfx: &Gfx, key: Key, model: &dyn Face) -> Result<ContainerVisual> {
-    let r = key.placement.bounds;
-    let (width, height) = ((r.right - r.left) as f32, (r.bottom - r.top) as f32);
-    let root = gfx.compositor.CreateContainerVisual()?;
-    root.SetSize(Vector2::new(width, height))?;
-    let radius = (height.min(width) * 0.28).min(18.0 * key.scale);
-    let round = gfx.compositor.CreateRoundedRectangleGeometry()?;
-    round.SetSize(Vector2::new(width, height))?;
-    round.SetCornerRadius(Vector2::new(radius, radius))?;
-    root.SetClip(&gfx.compositor.CreateGeometricClipWithGeometry(&round)?)?;
-    model.paint(gfx, key, &root, Vector2::new(width, height))?;
-    Ok(root)
-}
-
-fn paint_weather(
+/// A quiet tile on the Dock's own glass, which shows through it blurred:
+/// darker on a dark Dock, lighter on a light one. Returns the ink for the
+/// text on it, the Dock's own.
+pub(crate) fn glass_tile(
     gfx: &Gfx,
     key: Key,
-    model: &Model,
     root: &ContainerVisual,
-    width: f32,
-    height: f32,
-) -> Result<()> {
-    // A deliberate opaque blue weather tile inside the Dock's chosen glass:
-    // one static gradient, no extra backdrop, capture, shaders or animation.
+    size: Vector2,
+) -> Result<Ink> {
+    let (tint, ink) = if key.look.light {
+        (
+            Color {
+                A: 120,
+                R: 255,
+                G: 255,
+                B: 255,
+            },
+            Ink::Dark,
+        )
+    } else {
+        (
+            Color {
+                A: 72,
+                R: 0,
+                G: 0,
+                B: 0,
+            },
+            Ink::Light,
+        )
+    };
+    let tile = gfx.compositor.CreateSpriteVisual()?;
+    tile.SetSize(size)?;
+    tile.SetBrush(&gfx.compositor.CreateColorBrushWithColor(tint)?)?;
+    root.Children()?.InsertAtTop(&tile)?;
+    Ok(ink)
+}
+
+/// The weather's blue sky, deeper at night: one static gradient, no
+/// backdrop, capture, shader or animation. Its text is light.
+fn sky_tile(gfx: &Gfx, model: &Model, root: &ContainerVisual, size: Vector2) -> Result<Ink> {
     let tint = gfx.compositor.CreateLinearGradientBrush()?;
     tint.SetStartPoint(Vector2::new(0.0, 0.0))?;
     tint.SetEndPoint(Vector2::new(1.0, 1.0))?;
@@ -351,9 +371,39 @@ fn paint_weather(
             )?)?;
     }
     let sky = gfx.compositor.CreateSpriteVisual()?;
-    sky.SetSize(Vector2::new(width, height))?;
+    sky.SetSize(size)?;
     sky.SetBrush(&tint)?;
     root.Children()?.InsertAtTop(&sky)?;
+    Ok(Ink::Light)
+}
+
+fn surface(gfx: &Gfx, key: Key, model: &dyn Face) -> Result<ContainerVisual> {
+    let r = key.placement.bounds;
+    let (width, height) = ((r.right - r.left) as f32, (r.bottom - r.top) as f32);
+    let root = gfx.compositor.CreateContainerVisual()?;
+    root.SetSize(Vector2::new(width, height))?;
+    let radius = (height.min(width) * 0.28).min(18.0 * key.scale);
+    let round = gfx.compositor.CreateRoundedRectangleGeometry()?;
+    round.SetSize(Vector2::new(width, height))?;
+    round.SetCornerRadius(Vector2::new(radius, radius))?;
+    root.SetClip(&gfx.compositor.CreateGeometricClipWithGeometry(&round)?)?;
+    model.paint(gfx, key, &root, Vector2::new(width, height))?;
+    Ok(root)
+}
+
+fn paint_weather(
+    gfx: &Gfx,
+    key: Key,
+    model: &Model,
+    root: &ContainerVisual,
+    width: f32,
+    height: f32,
+) -> Result<()> {
+    let size = Vector2::new(width, height);
+    let ink = match key.style {
+        WeatherStyle::Sky => sky_tile(gfx, model, root, size)?,
+        WeatherStyle::Glass => glass_tile(gfx, key, root, size)?,
+    };
     if key.placement.compact && height > width {
         // A side Dock remains narrow: upright degrees above an illustration,
         // rather than rotated text or an external floating weather window.
@@ -363,7 +413,7 @@ fn paint_weather(
             u,
             24.0,
             false,
-            Ink::Light,
+            ink,
             (width - 8.0 * u).max(1.0),
         )?;
         let x = ((width - degrees.width) / 2.0).max(0.0);
@@ -389,7 +439,7 @@ fn paint_weather(
             label(
                 gfx,
                 root,
-                gfx.text_brush_fitted(&model.title, u, 11.5, true, Ink::Light, text_width)?,
+                gfx.text_brush_fitted(&model.title, u, 11.5, true, ink, text_width)?,
                 12.0 * u,
                 7.0 * u,
                 1.0,
@@ -397,7 +447,7 @@ fn paint_weather(
             label(
                 gfx,
                 root,
-                gfx.text_brush_fitted(&model.subtitle, u, 10.5, false, Ink::Light, text_width)?,
+                gfx.text_brush_fitted(&model.subtitle, u, 10.5, false, ink, text_width)?,
                 12.0 * u,
                 27.0 * u,
                 0.82,
@@ -408,8 +458,7 @@ fn paint_weather(
             4 => 29.0,
             _ => 36.0,
         };
-        let degrees =
-            gfx.text_brush_fitted(&model.degrees, u, font, false, Ink::Light, 63.0 * u)?;
+        let degrees = gfx.text_brush_fitted(&model.degrees, u, font, false, ink, 63.0 * u)?;
         let y = ((height - degrees.height) / 2.0).max(0.0);
         label(gfx, root, degrees, degrees_x, y, 1.0)?;
         // Art can bleed into the rounded right edge, as in the reference.
@@ -696,6 +745,13 @@ mod tests {
                                 revision: 0,
                                 language: muelle_config::Language::Es,
                                 temperature_unit: Default::default(),
+                                // Both styles (#201), on every material, at
+                                // half the scales each.
+                                style: if scale == 1.25 || scale == 2.0 {
+                                    WeatherStyle::Glass
+                                } else {
+                                    WeatherStyle::Sky
+                                },
                             };
                             let model = Model {
                                 degrees: "-100°".into(),
@@ -711,7 +767,7 @@ mod tests {
                                 "the non-activating card must not take focus"
                             );
                             let root: ContainerVisual = card.target.Root()?.cast()?;
-                            assert_eq!(backdrops(&root)?, 0, "the blue tile adds no backdrop");
+                            assert_eq!(backdrops(&root)?, 0, "neither style adds a backdrop");
                             assert!(root.Clip().is_ok());
                             // The weather illustration deliberately bleeds past
                             // the right edge; the root's rounded clip bounds it.
@@ -811,6 +867,7 @@ mod tests {
             revision: 123,
             language: muelle_config::Language::Es,
             temperature_unit: Default::default(),
+            style: Default::default(),
         };
         let moved = Key {
             placement: Placement {
@@ -833,5 +890,11 @@ mod tests {
         };
         assert!(base.same_surface(moved));
         assert!(!base.same_surface(light));
+        // Sky or glass (#201) draws another card.
+        let glass = Key {
+            style: muelle_config::WeatherStyle::Glass,
+            ..base
+        };
+        assert!(!base.same_surface(glass));
     }
 }

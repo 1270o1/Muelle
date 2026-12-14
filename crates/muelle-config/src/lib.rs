@@ -231,6 +231,9 @@ pub struct Config {
     /// without the place and the conditions (issue #198). A side Dock always
     /// draws it compact.
     pub weather_compact: bool,
+    /// What the weather card is drawn on (issue #201): its blue sky, or the
+    /// Dock's own glass, as the clock card.
+    pub weather_style: WeatherStyle,
     /// The time and date in the Dock, beside the weather (issue #159). Off
     /// by default: the menu bar already shows them.
     pub dock_clock: bool,
@@ -651,6 +654,18 @@ pub enum WeatherLocationMode {
     City,
 }
 
+/// What the weather card is drawn on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WeatherStyle {
+    /// The Dock's own glass under a quiet tint, with its ink, as the clock.
+    Glass,
+    /// A blue sky, deeper at night.
+    #[default]
+    #[serde(other)]
+    Sky,
+}
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum WeatherTemperatureUnit {
@@ -1029,6 +1044,7 @@ impl Default for Config {
             accessory_battery: false,
             weather: true,
             weather_compact: false,
+            weather_style: WeatherStyle::Sky,
             dock_clock: false,
             dock_widget_order: DockWidget::ALL.to_vec(),
             weather_temperature_unit: WeatherTemperatureUnit::Celsius,
@@ -2187,6 +2203,15 @@ mod tests {
         assert!(!Config::default().dock_clock);
         assert!(!read("{}").weather_compact);
         assert!(read(r#"{"weatherCompact":true}"#).weather_compact);
+        assert_eq!(read("{}").weather_style, WeatherStyle::Sky);
+        assert_eq!(
+            read(r#"{"weatherStyle":"glass"}"#).weather_style,
+            WeatherStyle::Glass
+        );
+        assert_eq!(
+            read(r#"{"weatherStyle":"neon"}"#).weather_style,
+            WeatherStyle::Sky
+        );
         assert_eq!(read("{}").dock_widgets(), [Weather]);
         assert_eq!(
             read(r#"{"dockClock":true}"#).dock_widgets(),

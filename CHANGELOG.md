@@ -20,6 +20,9 @@ copia la sección de la versión que se publica a la release de GitHub.
   with Start on Start's display, whatever opened it, and stays out while it is
   open. An option in Settings → Dock has a tap of the Windows key open Start
   on the display with the pointer too.
+- The weather card can be drawn on the Dock's glass, like the clock card,
+  instead of its blue sky: Settings → Dock → Weather → Style (#201). The
+  weather settings show the card as it will look, on your wallpaper.
 
 ### Español
 
@@ -34,6 +37,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   aparece con Inicio en su pantalla, lo abra lo que lo abra, y se queda a la
   vista mientras está abierto. Una opción en Ajustes → Dock hace que la tecla
   Windows abra Inicio también en la pantalla del puntero.
+- La tarjeta del clima puede dibujarse sobre el vidrio del Dock, como la del
+  reloj, en vez de su cielo azul: Ajustes → Dock → Clima → Estilo (#201). Los
+  ajustes del clima muestran la tarjeta tal como se verá, sobre tu fondo de
+  pantalla.
 
 ## [0.1.39]
 
