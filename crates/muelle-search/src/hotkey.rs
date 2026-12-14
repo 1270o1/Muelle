@@ -19,13 +19,7 @@ pub fn unregister(window: HWND) {
 /// Launchpad alone, the key is left to other programs.
 pub fn claim(window: HWND, config: &SearchConfig) -> Option<Hotkey> {
     if config.spotlight() {
-        let wanted = config.shortcut();
-        if wanted == Hotkey::WINDOWS_SEARCH {
-            unregister(window);
-            None
-        } else {
-            register(window, wanted)
-        }
+        register(window, config.shortcut())
     } else {
         unregister(window);
         None

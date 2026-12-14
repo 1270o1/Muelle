@@ -588,43 +588,22 @@ fn style_window(window: HWND, look: Look, host_backdrop: bool, auto_theme: bool)
 }
 
 impl App {
-    fn watch_win_key(&mut self, search: bool) {
-        let launchpad = self.config.launchpad();
-        if !launchpad && !search {
+    /// Takes the Windows key for the launcher while it is on, as Start's
+    /// replacement, or gives it back.
+    fn watch_win_key(&mut self) {
+        if !self.config.launchpad() {
             self.win_key = None;
-            return;
-        }
-        if self
-            .win_key
-            .as_ref()
-            .is_some_and(|hook| !hook.watches(launchpad, search))
-        {
-            self.win_key = None;
-        }
-        if self.win_key.is_none() {
-            self.win_key = WinKey::watch(self.window, launchpad, search);
+        } else if self.win_key.is_none() {
+            self.win_key = WinKey::watch(self.window);
         }
     }
 
+    /// Claims the shortcut, or releases it while Settings records a new one.
     fn sync_hotkey(&mut self) {
-        let shortcut = self.config.shortcut();
-        let search =
-            !self.hotkey_suspended && self.config.spotlight() && shortcut == Hotkey::WINDOWS_SEARCH;
-        self.watch_win_key(search);
+        self.watch_win_key();
         if self.hotkey_suspended {
             hotkey::unregister(self.window);
             self.hotkey = None;
-        } else if search {
-            hotkey::unregister(self.window);
-            self.hotkey = if self
-                .win_key
-                .as_ref()
-                .is_some_and(|hook| hook.watches(self.config.launchpad(), true))
-            {
-                Some(shortcut)
-            } else {
-                hotkey::fallback(self.window)
-            };
         } else {
             self.hotkey = hotkey::claim(self.window, &self.config);
         }
