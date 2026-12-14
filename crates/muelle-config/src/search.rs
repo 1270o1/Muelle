@@ -260,8 +260,8 @@ const REFRESH_RANGE: (u32, u32) = (1, 120);
 #[serde(default)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchConfig {
-    /// Off, no search process runs, the shortcut is free and the menu bar's
-    /// search button opens Windows Search.
+    /// Search and Launchpad together. Off, no search process runs, the
+    /// shortcut is free and the menu bar's search button opens Windows Search.
     pub enabled: bool,
     pub hotkey: String,
     pub monitor: SearchMonitor,
@@ -326,7 +326,7 @@ impl Default for SearchConfig {
             monitor: SearchMonitor::Mouse,
             keep_query: true,
             close_on_blur: true,
-            style: SearchStyle::Spotlight,
+            style: SearchStyle::Both,
             launch_blur: true,
             launch_dim: 30,
             theme: SearchTheme::Dock,

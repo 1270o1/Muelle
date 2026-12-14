@@ -10,11 +10,17 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- Search and Launchpad are both on by default: the Windows key and the dock's
+  Start button open Launchpad unless Search style is set to Spotlight. The
+  switch above it, now "Search and Launchpad", turns both off.
 - Launchpad uses less memory: only the icons of its first page are read at
   startup, the rest when it opens, and they are released after it closes.
 
 ### Español
 
+- La búsqueda y Launchpad vienen activados: la tecla Windows y el botón Inicio
+  del dock abren Launchpad salvo que el estilo de búsqueda sea Spotlight. El
+  interruptor de arriba, ahora «Búsqueda y Launchpad», apaga ambos.
 - Launchpad usa menos memoria: al iniciar solo se leen los iconos de su primera
   página, el resto al abrirlo, y se liberan al cerrarlo.
 
