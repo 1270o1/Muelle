@@ -64,9 +64,9 @@ use crate::state::{DROP_MS, HOLD_MS, Held, Launch};
 use crate::strings::{self, Strings};
 use crate::textfield::TextField;
 use crate::uninstall::{self, Removal};
-use crate::winkey::WinKey;
 use crate::{dates, hotkey, shell, surface};
 use muelle_shell::tiles;
+use muelle_shell::winkey::WinKey;
 
 mod launch;
 
@@ -588,15 +588,17 @@ fn style_window(window: HWND, look: Look, host_backdrop: bool, auto_theme: bool)
 }
 
 impl App {
-    /// Takes the Windows key for the launcher, or gives it back.
+    /// Takes the Windows key for the launcher while it is on, as Start's
+    /// replacement, or gives it back.
     fn watch_win_key(&mut self) {
         if !self.config.launchpad() {
             self.win_key = None;
         } else if self.win_key.is_none() {
-            self.win_key = WinKey::watch(self.window);
+            self.win_key = WinKey::watch(self.window, search_link::SHOW_LAUNCHPAD);
         }
     }
 
+    /// Claims the shortcut, or releases it while Settings records a new one.
     fn sync_hotkey(&mut self) {
         self.watch_win_key();
         if self.hotkey_suspended {

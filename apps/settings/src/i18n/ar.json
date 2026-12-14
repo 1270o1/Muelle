@@ -29,6 +29,8 @@
   "iconTileColorsReset": "إعادة تعيين الألوان ({count})",
   "dockItems": "العناصر الثابتة",
   "showStart": "إظهار قائمة ابدأ",
+  "startOnPointerDisplay": "مفتاح Windows يفتح قائمة ابدأ على شاشة المؤشر",
+  "startOnPointerDisplayHint": "الضغط على المفتاح وحده يفتح قائمة ابدأ على الشاشة التي عليها مؤشر الماوس، في المنتصف فوق Dock تلك الشاشة. ما دام Launchpad يحل محل قائمة ابدأ، يفتح المفتاح Launchpad.",
   "showTrash": "إظهار سلة المحذوفات",
   "showDownloads": "إظهار التنزيلات",
   "pinExplorer": "تثبيت مستكشف الملفات",

@@ -1,4 +1,5 @@
-//! Opening the launcher with a tap of the Windows key.
+//! Taking a tap of the Windows key from Start: Launchpad opens instead, or
+//! Start on the display with the pointer.
 //!
 //! Windows does not let a program claim the key as a shortcut, so a low level
 //! keyboard hook watches for it being pressed and released with nothing else.
@@ -19,8 +20,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
     PeekMessageW, PostMessageW, PostThreadMessageW, SetWindowsHookExW, UnhookWindowsHookEx,
     WH_KEYBOARD_LL, WM_KEYDOWN, WM_QUIT, WM_SYSKEYDOWN,
 };
-
-use muelle_shell::search_link;
 
 /// A key no keyboard has. Windows opens Start only for a Windows key released
 /// with nothing pressed in between, so this is pressed in between.
@@ -62,9 +61,9 @@ fn is_windows(key: u16) -> bool {
 }
 
 thread_local! {
-    /// The window to tell, and the key so far. The hook runs on the thread
-    /// that set it.
-    static STATE: RefCell<(isize, Tap)> = RefCell::default();
+    /// The window to tell, the message to post it, and the key so far. The
+    /// hook runs on the thread that set it.
+    static STATE: RefCell<(isize, u32, Tap)> = RefCell::default();
 }
 
 fn down(key: VIRTUAL_KEY) -> bool {
@@ -109,26 +108,22 @@ unsafe extern "system" fn hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRE
         if !(sent && (is_windows(key) || key == MASK.0)) {
             let message = wparam.0 as u32;
             let pressed = message == WM_KEYDOWN || message == WM_SYSKEYDOWN;
-            let window = STATE.with_borrow_mut(|(window, tap)| {
+            let tell = STATE.with_borrow_mut(|(window, message, tap)| {
                 if pressed {
                     let others = [VK_CONTROL, VK_SHIFT, VK_MENU].into_iter().any(down);
                     tap.press(key, down(VIRTUAL_KEY(key)), others);
                     None
                 } else {
-                    tap.release(key).then_some(*window)
+                    tap.release(key).then_some((*window, *message))
                 }
             });
-            if let Some(window) = window
+            if let Some((window, message)) = tell
                 && release_masked(key)
             {
-                // SAFETY: Posting to the search window, which may be gone.
+                // SAFETY: Posting to the watching window, which may be gone.
                 unsafe {
-                    let _ = PostMessageW(
-                        Some(HWND(window as *mut _)),
-                        search_link::SHOW_LAUNCHPAD,
-                        WPARAM(0),
-                        LPARAM(0),
-                    );
+                    let _ =
+                        PostMessageW(Some(HWND(window as *mut _)), message, WPARAM(0), LPARAM(0));
                 }
                 return LRESULT(1);
             }
@@ -146,12 +141,16 @@ pub struct WinKey {
 }
 
 impl WinKey {
-    pub fn watch(window: HWND) -> Option<Self> {
+    /// Posts `tap_message` to `window` for each tap, in place of Start opening.
+    pub fn watch(window: HWND, tap_message: u32) -> Option<Self> {
         let window = window.0 as isize;
         let (ready, started) = mpsc::channel();
         let join = std::thread::spawn(move || {
             let mut message = MSG::default();
-            STATE.with_borrow_mut(|state| state.0 = window);
+            STATE.with_borrow_mut(|state| {
+                state.0 = window;
+                state.1 = tap_message;
+            });
             // SAFETY: The queue is made before the thread's id is given out,
             // and the hook is removed by the thread that set it.
             unsafe {

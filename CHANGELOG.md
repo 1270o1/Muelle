@@ -15,6 +15,11 @@ copia la sección de la versión que se publica a la release de GitHub.
   Search style. The switch above it, now "Search and Launchpad", turns both off.
 - Launchpad uses less memory: only the icons of its first page are read at
   startup, the rest when it opens, and they are released after it closes.
+- Start opens on the display whose dock it was clicked on, centred above the
+  dock, instead of always on the main display. An auto-hiding dock comes out
+  with Start on Start's display, whatever opened it, and stays out while it is
+  open. An option in Settings → Dock has a tap of the Windows key open Start
+  on the display with the pointer too.
 
 ### Español
 
@@ -24,6 +29,11 @@ copia la sección de la versión que se publica a la release de GitHub.
   y Launchpad», apaga ambos.
 - Launchpad usa menos memoria: al iniciar solo se leen los iconos de su primera
   página, el resto al abrirlo, y se liberan al cerrarlo.
+- Inicio se abre en la pantalla del dock donde se pulsó, centrado sobre el
+  dock, en vez de siempre en la pantalla principal. Un dock que se oculta solo
+  aparece con Inicio en su pantalla, lo abra lo que lo abra, y se queda a la
+  vista mientras está abierto. Una opción en Ajustes → Dock hace que la tecla
+  Windows abra Inicio también en la pantalla del puntero.
 
 ## [0.1.39]
 

@@ -29,6 +29,8 @@
   "iconTileColorsReset": "Réinitialiser les couleurs ({count})",
   "dockItems": "Éléments fixes",
   "showStart": "Afficher Démarrer",
+  "startOnPointerDisplay": "La touche Windows ouvre Démarrer sur l'écran du pointeur",
+  "startOnPointerDisplayHint": "Un appui sur la touche ouvre Démarrer sur l'écran où se trouve le pointeur, centré au-dessus de son Dock. Tant que Launchpad remplace Démarrer, la touche ouvre Launchpad.",
   "showTrash": "Afficher la Corbeille",
   "showDownloads": "Afficher Téléchargements",
   "pinExplorer": "Épingler l’Explorateur",
