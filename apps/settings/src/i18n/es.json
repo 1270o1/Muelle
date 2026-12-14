@@ -29,6 +29,8 @@
   "iconTileColorsReset": "Restablecer colores ({count})",
   "dockItems": "Elementos fijos",
   "showStart": "Mostrar Inicio",
+  "startOnPointerDisplay": "La tecla Windows abre Inicio en la pantalla del puntero",
+  "startOnPointerDisplayHint": "Al pulsarla sola se abre Inicio en la pantalla donde está el puntero, centrado sobre su Dock. Mientras Launchpad ocupa el lugar de Inicio, la tecla abre Launchpad.",
   "showTrash": "Mostrar la Papelera",
   "showDownloads": "Mostrar Descargas",
   "pinExplorer": "Fijar el Explorador",

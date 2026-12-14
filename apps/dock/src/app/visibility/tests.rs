@@ -145,6 +145,8 @@ impl Fixture {
             folder_stack_was_open: None,
             ghost: None,
             menu_open: false,
+            start_open: false,
+            win_key: None,
             mascot: None,
             companion: super::super::companion::State::default(),
             weather: super::super::weather::State::default(),
@@ -456,6 +458,13 @@ fn native_hiding_does_not_interrupt_a_pending_press_or_open_menu() -> Result<()>
             "an open menu must keep the dock visible"
         );
         app.menu_open = false;
+        app.start_open = true;
+        app.hide_if_unused()?;
+        assert_eq!(
+            app.slide.target, 0.0,
+            "Start in front must keep the dock visible"
+        );
+        app.start_open = false;
         app.hide_if_unused()?;
         assert_eq!(
             app.slide.target, 1.0,

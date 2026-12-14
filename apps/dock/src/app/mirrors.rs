@@ -11,6 +11,7 @@ use muelle_core::{
 };
 use muelle_shell::{
     appbar::{AppBar, Edge},
+    launcher,
     system::{self, Monitor},
     tracker,
 };
@@ -622,6 +623,21 @@ impl App {
             .map(|entry| (entry, point, mirror.screen))
     }
 
+    /// Where Start opens for the Start icon under the pointer on a mirror.
+    fn mirror_start_anchor(&self, hwnd: HWND) -> Option<launcher::StartAnchor> {
+        let mirror = self.dock_mirrors.iter().find(|m| m.input == hwnd)?;
+        let stage = mirror.stage.as_ref()?;
+        let mut point = POINT::default();
+        // SAFETY: Writes only the local point.
+        unsafe { GetCursorPos(&mut point).ok()? };
+        let (along, _) = stage.to_dock(point);
+        let state = magnify(&stage.layout, along, mirror.amount.value, &stage.magnifier);
+        let rect = state
+            .rects
+            .get(state.icon_at(&stage.layout, along, stage.gap)?)?;
+        Some(stage.start_anchor(*rect))
+    }
+
     fn mirror_click(&mut self, hwnd: HWND) -> Result<Option<Outside>> {
         let Some((entry, _, screen)) = self.mirror_entry_at(hwnd) else {
             return Ok(None);
@@ -631,7 +647,7 @@ impl App {
         };
         Ok(match role {
             Role::App => self.click_app_on(id, Some(screen)),
-            Role::Start => Some(self.open_start()),
+            Role::Start => Some(self.open_start(self.mirror_start_anchor(hwnd))),
             Role::Window => window_of(&id).and_then(|w| self.activating(vec![w])),
             Role::Folder | Role::PinnedFolder | Role::Trash | Role::Shortcuts => {
                 Some(Outside::Open(id))

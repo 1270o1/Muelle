@@ -260,6 +260,7 @@ impl App {
         }
         self.sync_thumbnails();
         self.apply_menu_bar_setting();
+        self.watch_win_key();
         self.update_menu_bar_app()?;
         self.calm_windows();
         if appearance_changed {

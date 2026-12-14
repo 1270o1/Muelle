@@ -44,7 +44,8 @@ pub(super) fn run_outside(outside: Outside) {
     };
     match outside {
         Outside::Open(id) => submit(ShellAction::Open { id }),
-        Outside::OpenStart => launcher::open_start_menu(),
+        Outside::OpenStart(Some(anchor)) => launcher::open_start_menu_from(anchor),
+        Outside::OpenStart(None) => launcher::open_start_menu(),
         Outside::OpenLaunchpad => crate::search_worker::open_launchpad(),
         Outside::Activate(windows) => launcher::activate(&windows),
         Outside::Minimize(windows) => launcher::minimize(&windows),
@@ -300,12 +301,13 @@ pub(super) fn run_outside(outside: Outside) {
 
 impl App {
     /// What the Start button opens: Launchpad while it takes Start's place,
-    /// as the Windows key does then; otherwise Windows' Start.
-    pub(super) fn open_start(&self) -> Outside {
+    /// as the Windows key does then; otherwise Windows' Start, beside the
+    /// icon at `anchor` when there is one.
+    pub(super) fn open_start(&self, anchor: Option<launcher::StartAnchor>) -> Outside {
         if self.config.search.launchpad() {
             Outside::OpenLaunchpad
         } else {
-            Outside::OpenStart
+            Outside::OpenStart(anchor)
         }
     }
 
@@ -368,6 +370,72 @@ impl App {
         let rect = state.rects.get(index)?;
         let gap = (stage.gap / 2.0).round() as i32;
         Some(stage.beside(*rect, gap))
+    }
+
+    /// Where Start opens for the Start icon under the pointer.
+    pub(super) fn start_anchor(&self) -> Option<launcher::StartAnchor> {
+        let stage = self.stage.as_ref()?;
+        let state = magnify(
+            &stage.layout,
+            self.cursor,
+            self.amount.value,
+            &stage.magnifier,
+        );
+        let rect = state.rects.get(self.hovered?)?;
+        Some(stage.start_anchor(*rect))
+    }
+
+    /// Takes a tap of the Windows key from Start, to open it on the display
+    /// with the pointer, while Settings asks for that. Launchpad's own claim
+    /// on the key (Settings → Search) comes first; off, the key is Windows'.
+    pub(super) fn watch_win_key(&mut self) {
+        if !self.config.start_on_pointer_display || self.config.search.launchpad() {
+            self.win_key = None;
+        } else if self.win_key.is_none() {
+            self.win_key = muelle_shell::winkey::WinKey::watch(self.input, super::START_FROM_KEY);
+        }
+    }
+
+    /// Where Start opens for the Windows key: beside the Start icon of the
+    /// dock on the pointer's display, or of the dock coming out there with
+    /// Start, or else over that display's bottom edge.
+    pub(super) fn pointer_start_anchor(&self) -> Option<launcher::StartAnchor> {
+        let mut point = POINT::default();
+        // SAFETY: Writes only the local point.
+        unsafe { windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut point).ok()? };
+        let inside = |screen: &windows::Win32::Foundation::RECT| {
+            (screen.left..screen.right).contains(&point.x)
+                && (screen.top..screen.bottom).contains(&point.y)
+        };
+        let stages = self.stage.iter().chain(
+            self.dock_mirrors
+                .iter()
+                .filter_map(|mirror| mirror.stage.as_ref()),
+        );
+        if let Some(anchor) = stages
+            .filter(|stage| inside(&stage.key.screen))
+            .find_map(rest_start_anchor)
+        {
+            return Some(anchor);
+        }
+        let monitor = muelle_shell::system::monitor_at(point)?;
+        // The one auto-hiding dock comes out with Start on its display (see
+        // `start_shown`): Start goes over where its Start icon will be.
+        if self.config.dock_monitor.is_none()
+            && !self.config.dock_all_displays
+            && self.config.hides_automatically()
+            && let Some(stage) = self.stage.as_ref()
+            && let Some(anchor) = rest_start_anchor(stage)
+        {
+            return Some(anchor.moved(stage.key.screen, monitor.screen));
+        }
+        Some(launcher::StartAnchor {
+            x: monitor.screen.left + (monitor.screen.right - monitor.screen.left) / 2,
+            // The last row inside the display: its bottom edge is the next
+            // display's, or none at all.
+            y: monitor.work_bottom - 1,
+            side: launcher::Side::Above,
+        })
     }
 
     /// Middle click on an app opens another window of it, as on the Windows
@@ -748,7 +816,7 @@ impl App {
                 self.refresh()?;
                 None
             }
-            CMD_OPEN if role == Role::Start => Some(self.open_start()),
+            CMD_OPEN if role == Role::Start => Some(self.open_start(self.start_anchor())),
             CMD_OPEN if role == Role::Window => {
                 window_of(&id).and_then(|hwnd| self.activating(vec![hwnd]))
             }
@@ -879,4 +947,15 @@ impl App {
             }
         })
     }
+}
+
+/// Where Start opens for `stage`'s Start icon at rest, if it has one.
+fn rest_start_anchor(stage: &Stage) -> Option<launcher::StartAnchor> {
+    let index = stage
+        .key
+        .entries
+        .iter()
+        .position(|e| e.role == Role::Start)?;
+    let rest = magnify(&stage.layout, 0.0, 0.0, &stage.magnifier);
+    Some(stage.start_anchor(*rest.rects.get(index)?))
 }

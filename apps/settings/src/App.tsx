@@ -659,6 +659,12 @@ export function App() {
                       onChange={(dockApps) => update({ dockApps })} />
                   </Row>
                 )}
+                {(displays.length > 1 || config.startOnPointerDisplay) && (
+                  <Row label={t.startOnPointerDisplay} hint={t.startOnPointerDisplayHint}>
+                    <Toggle label={t.startOnPointerDisplay} checked={config.startOnPointerDisplay ?? false}
+                      onChange={(startOnPointerDisplay) => update({ startOnPointerDisplay })} />
+                  </Row>
+                )}
                 <Row label={t.dockEdgeGap}>
                   <Slider label={t.dockEdgeGap} value={config.dockEdgeGap ?? 8}
                     min={DOCK_EDGE_GAP.min} max={DOCK_EDGE_GAP.max}

@@ -369,6 +369,8 @@ pub fn run() -> Result<()> {
             folder_stack_was_open: None,
             ghost: None,
             menu_open: false,
+            start_open: false,
+            win_key: None,
             mascot: None,
             companion: super::companion::State::default(),
             weather: super::weather::State::default(),
@@ -542,6 +544,8 @@ pub fn run() -> Result<()> {
             let _ = UnhookWinEvent(HWINEVENTHOOK(hook.load(Ordering::Relaxed) as *mut _));
         }
     }
+    // Start opened on another display goes back where Windows keeps it.
+    muelle_shell::launcher::restore_start_menu();
     let taking_over = APP.with_borrow_mut(|app| {
         app.as_mut().and_then(|app| {
             app.restore_transitions();
@@ -684,6 +688,10 @@ impl App {
     pub(super) fn start_menu_bar(&mut self) -> Result<()> {
         let started = Instant::now();
         self.apply_menu_bar_setting();
+        self.watch_win_key();
+        // A dock that ended without exiting may have left Start's window on
+        // another display.
+        muelle_shell::launcher::restore_start_menu();
         // Otherwise the bar shows no app name until the user switches windows.
         if let Err(error) = self.update_menu_bar_app() {
             eprintln!("muelle: barra superior: {error:#}");
