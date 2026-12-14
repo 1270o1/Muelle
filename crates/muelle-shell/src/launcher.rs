@@ -408,22 +408,6 @@ pub fn open_network_list() {
     }
 }
 
-/// Windows' Network & internet settings.
-pub fn open_network_settings() {
-    let _ = open("ms-settings:network");
-}
-
-/// Windows' Wi-Fi settings.
-pub fn open_wifi_settings() {
-    let _ = open("ms-settings:network-wifi");
-}
-
-/// Windows' location settings, where desktop apps are let list Wi-Fi
-/// networks.
-pub fn open_location_settings() {
-    let _ = open("ms-settings:privacy-location");
-}
-
 /// Shows the desktop, or brings the windows back: what the taskbar's corner
 /// button does (Win+D).
 pub fn show_desktop() {
@@ -477,17 +461,7 @@ fn hidden_icons_timings(animations: bool) -> (Duration, Duration) {
 pub fn toggle_hidden_icons(anchor: (i32, i32)) {
     let was_open = OVERFLOW_OPEN_AT_PRESS.swap(false, Ordering::Relaxed);
     if let Some(flyout) = open_overflow() {
-        // SAFETY: Focuses the flyout so that Escape reaches it and not the
-        // app the user was working in.
-        unsafe {
-            if GetForegroundWindow() != flyout {
-                bring_to_front(flyout);
-            }
-            if GetForegroundWindow() == flyout {
-                veil_closing(flyout);
-                tap(&[VK_ESCAPE]);
-            }
-        }
+        dismiss_overflow(flyout);
         return;
     }
     if was_open {
@@ -583,6 +557,45 @@ pub fn toggle_hidden_icons(anchor: (i32, i32)) {
         OPENING_HIDDEN_ICONS.store(false, Ordering::Relaxed);
     });
 }
+
+/// Closes `flyout` as Escape does, which it hears only in front.
+fn dismiss_overflow(flyout: HWND) -> bool {
+    // SAFETY: Focuses the flyout so that Escape reaches it and not the app
+    // the user was working in.
+    unsafe {
+        if GetForegroundWindow() != flyout {
+            bring_to_front(flyout);
+        }
+        if GetForegroundWindow() != flyout {
+            return false;
+        }
+    }
+    veil_closing(flyout);
+    tap(&[VK_ESCAPE]);
+    true
+}
+
+/// Closes the hidden-icons flyout, if open, before the menu bar opens
+/// another menu or panel, as one taskbar flyout closes another. The flyout
+/// never loses the focus to the menu bar, which takes none, so it would stay
+/// open behind. Waits, a few frames at most, until it is gone: the Escape
+/// that closes it must not reach the menu opening next.
+pub fn close_hidden_icons() {
+    let Some(flyout) = open_overflow() else {
+        return;
+    };
+    if !dismiss_overflow(flyout) {
+        return;
+    }
+    let started = Instant::now();
+    // SAFETY: Read-only check of a window that may be gone.
+    while unsafe { IsWindowVisible(flyout) }.as_bool() && started.elapsed() < HIDDEN_ICONS_DISMISS {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+/// The most `close_hidden_icons` waits for the flyout to go.
+const HIDDEN_ICONS_DISMISS: Duration = Duration::from_millis(150);
 
 /// The hidden-icons flyout Muelle opened, and the arrow it hangs under.
 static HELD_FLYOUT: AtomicIsize = AtomicIsize::new(0);

@@ -24,12 +24,12 @@ mod keyboard;
 mod lifecycle;
 mod merged;
 mod music_visualizer;
-mod network_panel;
 mod notice;
 mod paint;
 mod panels;
 mod render;
 mod status_menu;
+mod status_tip;
 mod usage_capsules;
 mod visibility;
 mod window;
@@ -85,7 +85,6 @@ use crate::{
 
 use controls::media_time;
 use island::IslandGeometry;
-use network_panel::{network_panel_height, wifi_list_height};
 use paint::{rgba, usage_row_height};
 pub use status_menu::StatusMenu;
 
@@ -124,8 +123,6 @@ const AUDIO_CHANGED: u32 = WM_APP + 32;
 const AUDIO_TICK: u32 = WM_APP + 33;
 const BLUETOOTH_CHANGED: u32 = WM_APP + 34;
 const MUSIC_LEVELS_CHANGED: u32 = WM_APP + 54;
-/// Posted by `muelle_shell::wifi` when what it knows of Wi-Fi changed.
-const WIFI_CHANGED: u32 = WM_APP + 55;
 const MUSIC_FOCUS_LOST: u32 = WM_APP + 35;
 const VOLUME_TIMER: usize = 4;
 const PROGRESS_TIMER: usize = 5;
@@ -197,7 +194,6 @@ const PLAYER_CARD_WIDTH: f32 = 430.0;
 const LIBRARY_HEIGHT: f32 = 248.0;
 const NOTICE_WIDTH: f32 = 380.0;
 const NOTICE_HEIGHT: f32 = 46.0;
-const HINT_HEIGHT: f32 = 34.0;
 /// Row the card adds to switch between players, when there are several.
 const PLAYER_SOURCE_HEIGHT: f32 = 28.0;
 const PANEL_RADIUS: f32 = 18.0;
@@ -402,8 +398,6 @@ struct Look {
     held: Option<Action>,
     /// The file of the user's picture, while one is loaded.
     picture: Option<String>,
-    /// Wi-Fi, while the network menu shows its list of networks.
-    wifi: Option<muelle_shell::wifi::Snapshot>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -489,12 +483,7 @@ impl Look {
             Some(Island::Music) if self.library_open => self.player_height() + LIBRARY_HEIGHT,
             Some(Island::Music) => self.player_height(),
             Some(Island::Volume) => 180.0,
-            Some(Island::Network) => match &self.wifi {
-                Some(wifi) => wifi_list_height(wifi),
-                None => network_panel_height(self.status.network),
-            },
             Some(Island::Notice) => NOTICE_HEIGHT,
-            Some(Island::Hint(_)) => HINT_HEIGHT,
             Some(Island::Usage) => self.usage_content_height(),
             None => 0.0,
         }
@@ -523,25 +512,12 @@ enum Island {
     Volume,
     /// A Claude Code notice, which stays until it is answered or expires.
     Notice,
-    /// The network menu under the network icon, as macOS shows its Wi-Fi
-    /// menu: also opened from its icon only.
-    Network,
-    /// A small label under an icon while the pointer rests on it.
-    Hint(Hint),
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Hint {
-    /// The full date, under a clock that shows only the time.
-    Date,
-    Battery,
-    Volume,
 }
 
 impl Island {
     /// Whether it hangs under an icon of the bar rather than the island.
     fn hangs_from_icon(self) -> bool {
-        matches!(self, Island::Volume | Island::Network | Island::Hint(_))
+        self == Island::Volume
     }
 }
 
@@ -615,22 +591,6 @@ enum IslandAction {
     ClearSearch,
     RefreshLibrary,
     Notice(notice::NoticeButton),
-    /// The network menu's list of Wi-Fi networks, in place of the menu.
-    NetworkList,
-    /// Windows' network settings, from the network menu.
-    NetworkSettings,
-    /// Back from the Wi-Fi list to the network menu.
-    NetworkBack,
-    /// Turns Wi-Fi on or off.
-    WifiPower,
-    /// Joins the network at this place in the list.
-    WifiConnect(usize),
-    WifiDisconnect,
-    WifiRefresh,
-    /// Windows' Wi-Fi settings.
-    WifiSettings,
-    /// Windows' location settings, which let desktop apps list networks.
-    LocationSettings,
 }
 
 /// Identifies a cached cover brush (either real embedded/SMTC artwork or one
@@ -869,10 +829,9 @@ pub struct MenuBar {
     picture: Option<(String, muelle_shell::icons::IconImage)>,
     /// The middle of the icon, in window pixels, while it shows.
     icon_center: Option<(f32, f32)>,
-    /// The network's name, read when its menu opens.
-    network_name: Option<String>,
-    /// The network menu shows its list of Wi-Fi networks.
-    network_list: bool,
+    /// Windows' tooltip of the battery, the speaker and the clock, made
+    /// the first time the pointer rests on one.
+    status_tip: Option<status_tip::StatusTip>,
     accessories: Option<accessories::Monitor>,
     accessories_enabled: bool,
     accessory_retry_at: Instant,

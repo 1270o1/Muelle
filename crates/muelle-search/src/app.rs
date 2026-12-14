@@ -260,8 +260,9 @@ struct App {
     max_rows: usize,
     max_panel: f32,
 
-    /// The shortcut that was actually registered.
+    /// The shortcut currently in effect.
     hotkey: Option<Hotkey>,
+    hotkey_suspended: bool,
     /// The wallpaper behind the launcher, while it is open over one.
     mirror: Option<Mirror>,
     /// Set while the Windows key opens the launcher.
@@ -382,7 +383,6 @@ fn install(window: HWND, config: Config, config_path: PathBuf, dock: u32) -> Res
     let dock_pins = config.pinned;
     let config = config.search;
     let look = look(&config, appearance, tiles);
-    let registered = hotkey::claim(window, &config);
     let history_path = config_path.with_file_name("search-history.tsv");
     let host_backdrop = init_window_style(window);
     let mut app = App {
@@ -443,7 +443,8 @@ fn install(window: HWND, config: Config, config_path: PathBuf, dock: u32) -> Res
         window_size: (1, 1),
         max_rows: MAX_ROWS,
         max_panel: MAX_PANEL,
-        hotkey: registered,
+        hotkey: None,
+        hotkey_suspended: false,
         mirror: None,
         win_key: None,
         scale: 1.0,
@@ -453,7 +454,7 @@ fn install(window: HWND, config: Config, config_path: PathBuf, dock: u32) -> Res
         last_mouse: (0, 0),
         typing: Typing::default(),
     };
-    app.watch_win_key();
+    app.sync_hotkey();
     // Start's pins are there for the launcher's first opening.
     if app.config.launchpad() {
         app.read_start();
@@ -587,13 +588,45 @@ fn style_window(window: HWND, look: Look, host_backdrop: bool, auto_theme: bool)
 }
 
 impl App {
-    /// Takes the Windows key for the launcher while it is on, as Start's
-    /// replacement, or gives it back.
-    fn watch_win_key(&mut self) {
-        if !self.config.launchpad() {
+    fn watch_win_key(&mut self, search: bool) {
+        let launchpad = self.config.launchpad();
+        if !launchpad && !search {
             self.win_key = None;
-        } else if self.win_key.is_none() {
-            self.win_key = WinKey::watch(self.window);
+            return;
+        }
+        if self
+            .win_key
+            .as_ref()
+            .is_some_and(|hook| !hook.watches(launchpad, search))
+        {
+            self.win_key = None;
+        }
+        if self.win_key.is_none() {
+            self.win_key = WinKey::watch(self.window, launchpad, search);
+        }
+    }
+
+    fn sync_hotkey(&mut self) {
+        let shortcut = self.config.shortcut();
+        let search =
+            !self.hotkey_suspended && self.config.spotlight() && shortcut == Hotkey::WINDOWS_SEARCH;
+        self.watch_win_key(search);
+        if self.hotkey_suspended {
+            hotkey::unregister(self.window);
+            self.hotkey = None;
+        } else if search {
+            hotkey::unregister(self.window);
+            self.hotkey = if self
+                .win_key
+                .as_ref()
+                .is_some_and(|hook| hook.watches(self.config.launchpad(), true))
+            {
+                Some(shortcut)
+            } else {
+                hotkey::fallback(self.window)
+            };
+        } else {
+            self.hotkey = hotkey::claim(self.window, &self.config);
         }
     }
 
@@ -605,12 +638,8 @@ impl App {
         self.appearance = config.appearance;
         self.tiles = chosen_tiles(&config);
         self.dock_pins = config.pinned;
-        let shortcut_changed = config.search.shortcut() != self.config.shortcut();
         self.config = config.search;
-        if shortcut_changed || self.hotkey.is_none() != self.config.spotlight() {
-            self.hotkey = hotkey::claim(self.window, &self.config);
-        }
-        self.watch_win_key();
+        self.sync_hotkey();
         if language_changed {
             // The settings pages are listed under their translated names.
             self.apps.retain(|entry| entry.kind != Kind::Setting);
@@ -1561,7 +1590,10 @@ fn suspend_hotkey(window: HWND, suspend: bool) {
         let _ = KillTimer(Some(window), RESUME_TIMER);
     }
     if suspend {
-        hotkey::unregister(window);
+        with_app(|app| {
+            app.hotkey_suspended = true;
+            app.sync_hotkey();
+        });
         // SAFETY: As above.
         unsafe {
             SetTimer(Some(window), RESUME_TIMER, RESUME_AFTER_MS, None);
@@ -1569,7 +1601,10 @@ fn suspend_hotkey(window: HWND, suspend: bool) {
     } else {
         // The new shortcut may have been saved while this one was released.
         reload(window);
-        with_app(|app| app.hotkey = hotkey::claim(window, &app.config));
+        with_app(|app| {
+            app.hotkey_suspended = false;
+            app.sync_hotkey();
+        });
     }
 }
 
@@ -1678,6 +1713,7 @@ fn wakes(message: u32) -> bool {
             | search_link::REBUILD_INDEX
             | search_link::CLEAR_HISTORY
             | search_link::STATUS
+            | search_link::HOTKEY
     )
 }
 
@@ -1693,7 +1729,7 @@ fn opening() -> Action {
 /// Handles a message, returning `None` to fall back to the default handling.
 fn handle(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> Option<LRESULT> {
     let action = match message {
-        WM_HOTKEY => {
+        WM_HOTKEY | search_link::HOTKEY => {
             let open =
                 unsafe { IsWindowVisible(window).as_bool() && GetForegroundWindow() == window };
             if open { Action::Hide } else { opening() }

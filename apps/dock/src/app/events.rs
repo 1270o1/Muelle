@@ -183,9 +183,23 @@ pub fn menu_bar_clicked(x: f32, y: f32) {
     });
 }
 
+/// Closes the hidden icons before a click or right-click at `x`, `y` on the
+/// bar `window` opens anything else, as one taskbar flyout closes another.
+fn close_hidden_icons_for(app: &mut App, window: isize, x: f32, y: f32) {
+    let on_arrow = app
+        .menubar
+        .as_mut()
+        .and_then(|bar| bar.bar_mut(window))
+        .is_some_and(|bar| bar.hidden_icons_at(x, y));
+    if !on_arrow {
+        launcher::close_hidden_icons();
+    }
+}
+
 /// A click at `x`, `y` on the menu bar, or its copy on another display, whose
 /// window is `window`.
 fn press_menu_bar(app: &mut App, window: isize, x: f32, y: f32) -> Result<Option<Outside>> {
+    close_hidden_icons_for(app, window, x, y);
     // What is under the pointer on that bar.
     fn on<T>(
         app: &mut App,
@@ -252,6 +266,7 @@ pub fn menu_bar_tray_context(x: f32, y: f32) {
 /// whose window is `window`: the island's menu over the player or AI usage,
 /// the icon's own menu over a tray icon.
 fn context_menu_bar(app: &mut App, window: isize, x: f32, y: f32) -> Result<Option<Outside>> {
+    close_hidden_icons_for(app, window, x, y);
     let gfx = app.gfx.clone();
     let Some(primary) = &mut app.menubar else {
         return Ok(None);
@@ -447,13 +462,6 @@ pub fn menu_bar_seconds_tick() {
 pub fn menu_bar_media_changed() {
     with_app("reproducción", |app| match &mut app.menubar {
         Some(bar) => bar.media_changed(&app.gfx),
-        None => Ok(()),
-    });
-}
-
-pub fn menu_bar_wifi_changed() {
-    with_app("Wi-Fi", |app| match &mut app.menubar {
-        Some(bar) => bar.wifi_changed(&app.gfx),
         None => Ok(()),
     });
 }

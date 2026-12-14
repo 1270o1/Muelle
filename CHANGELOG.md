@@ -67,6 +67,8 @@ copia la sección de la versión que se publica a la release de GitHub.
   settings.
 - The theme picker shows three columns of previews.
 - The mascot picker shows four characters per row.
+- Spotlight opens with Win+S by default, replacing Windows Search while the
+  Spotlight or Both styles are active.
 
 ### Español
 
@@ -155,6 +157,8 @@ copia la sección de la versión que se publica a la release de GitHub.
   la configuración de la barra de tareas.
 - El selector de tema muestra las vistas previas en tres columnas.
 - El selector de mascotas muestra cuatro personajes por fila.
+- Spotlight se abre con Win+S de forma predeterminada y reemplaza la búsqueda
+  de Windows mientras está activo el estilo Spotlight o Ambos.
 
 ## [0.1.38]
 
