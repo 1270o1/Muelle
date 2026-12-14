@@ -1490,6 +1490,7 @@ fn rest(window: HWND) {
         && with_app(|app| {
             app.narrowing.clear();
             app.renderer.release();
+            app.forget_launcher_icons();
         })
         .is_some();
     if released {
@@ -1692,7 +1693,6 @@ fn wakes(message: u32) -> bool {
             | search_link::REBUILD_INDEX
             | search_link::CLEAR_HISTORY
             | search_link::STATUS
-            | search_link::HOTKEY
     )
 }
 
@@ -1708,7 +1708,7 @@ fn opening() -> Action {
 /// Handles a message, returning `None` to fall back to the default handling.
 fn handle(window: HWND, message: u32, wparam: WPARAM, lparam: LPARAM) -> Option<LRESULT> {
     let action = match message {
-        WM_HOTKEY | search_link::HOTKEY => {
+        WM_HOTKEY => {
             let open =
                 unsafe { IsWindowVisible(window).as_bool() && GetForegroundWindow() == window };
             if open { Action::Hide } else { opening() }

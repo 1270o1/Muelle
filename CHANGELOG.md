@@ -10,6 +10,11 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- A new install has both search and Launchpad on. Updating keeps what you had:
+  the Windows key still opens Start until you choose Both or Launchpad under
+  Search style. The switch above it, now "Search and Launchpad", turns both off.
+- Launchpad uses less memory: only the icons of its first page are read at
+  startup, the rest when it opens, and they are released after it closes.
 - Start opens on the display whose dock it was clicked on, centred above the
   dock, instead of always on the main display. An auto-hiding dock comes out
   with Start on Start's display, whatever opened it, and stays out while it is
@@ -18,6 +23,12 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- Una instalación nueva trae la búsqueda y Launchpad activados. Al actualizar
+  todo sigue como estaba: la tecla Windows abre Inicio hasta que elijas Ambos o
+  Launchpad en el estilo de búsqueda. El interruptor de arriba, ahora «Búsqueda
+  y Launchpad», apaga ambos.
+- Launchpad usa menos memoria: al iniciar solo se leen los iconos de su primera
+  página, el resto al abrirlo, y se liberan al cerrarlo.
 - Inicio se abre en la pantalla del dock donde se pulsó, centrado sobre el
   dock, en vez de siempre en la pantalla principal. Un dock que se oculta solo
   aparece con Inicio en su pantalla, lo abra lo que lo abra, y se queda a la

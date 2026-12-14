@@ -36,7 +36,7 @@ pub fn register(window: HWND, wanted: Hotkey) -> Option<Hotkey> {
     fallback(window)
 }
 
-pub fn fallback(window: HWND) -> Option<Hotkey> {
+fn fallback(window: HWND) -> Option<Hotkey> {
     let space = |modifiers| Hotkey {
         modifiers,
         key: 0x20,
