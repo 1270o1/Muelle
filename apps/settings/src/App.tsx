@@ -555,7 +555,7 @@ export function App() {
               <Card>
                 <VisualChoices<Appearance>
                   label={ownMenuBarTheme ? t.themeDock : t.theme}
-                  columns={4}
+                  columns={3}
                   value={config.appearance ?? "auto"}
                   options={themeChoices}
                   onChange={(appearance) => update({ appearance })}
@@ -779,7 +779,7 @@ export function App() {
                   <VisualChoices<MascotCharacter>
                     label={t.mascotCharacter}
                     hideLabel
-                    columns={3}
+                    columns={4}
                     value={config.mascotCharacter ?? "santa"}
                     options={[
                       { value: "santa", label: t.mascotSanta, preview: <MascotPreview character="santa" enabled={animations && config.mascot} /> },

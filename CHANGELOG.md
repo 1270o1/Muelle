@@ -61,6 +61,8 @@ copia la sección de la versión que se publica a la release de GitHub.
   older Windows 11).
 - The empty Dock context menu no longer includes Show Desktop or Taskbar
   settings.
+- The theme picker shows three columns of previews.
+- The mascot picker shows four characters per row.
 
 ### Español
 
@@ -142,6 +144,8 @@ copia la sección de la versión que se publica a la release de GitHub.
   anteriores de Windows 11).
 - El menú del Dock en un espacio vacío ya no incluye «Mostrar escritorio» ni
   la configuración de la barra de tareas.
+- El selector de tema muestra las vistas previas en tres columnas.
+- El selector de mascotas muestra cuatro personajes por fila.
 
 ## [0.1.38]
 
