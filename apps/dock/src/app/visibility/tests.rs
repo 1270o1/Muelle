@@ -593,6 +593,49 @@ fn only_the_menu_bars_of_other_displays_dim() {
 }
 
 #[test]
+fn another_displays_dock_hides_by_the_main_docks_rules() {
+    use super::{app_overlap, mirror_hidden};
+    use windows::Win32::Foundation::RECT;
+    // Never hiding: always out, with its strip reserved.
+    assert!(!mirror_hidden(false, false, true, false));
+    // Automatic: away unless the pointer or a menu holds it.
+    assert!(mirror_hidden(true, false, false, false));
+    assert!(!mirror_hidden(true, false, false, true));
+    // Intelligent: away while the app in front covers it (#235).
+    assert!(mirror_hidden(false, true, true, false));
+    assert!(!mirror_hidden(false, true, false, false));
+    assert!(!mirror_hidden(false, true, true, true));
+    // The report's layout: a Dock on the right edge of the second display,
+    // and an app maximized there under the menu bar.
+    let display = RECT {
+        left: 1920,
+        top: 0,
+        right: 3840,
+        bottom: 1080,
+    };
+    let dock = RECT {
+        left: 3772,
+        top: 150,
+        right: 3832,
+        bottom: 930,
+    };
+    let maximized = RECT { top: 36, ..display };
+    let beside = RECT {
+        right: 3700,
+        ..maximized
+    };
+    let elsewhere = RECT {
+        left: 0,
+        top: 0,
+        right: 1920,
+        bottom: 1080,
+    };
+    assert_eq!(app_overlap(display, dock, Some(maximized)), Some(true));
+    assert_eq!(app_overlap(display, dock, Some(beside)), Some(false));
+    assert_eq!(app_overlap(display, dock, Some(elsewhere)), Some(true));
+}
+
+#[test]
 fn flyouts_keep_the_dock_as_it_was_and_the_desktop_shows_it() {
     use super::smart_covered;
     for was_hidden in [false, true] {

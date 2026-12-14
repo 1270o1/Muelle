@@ -35,9 +35,8 @@ const CORNER_CLASS: windows::core::PCWSTR = w!("MuelleDesktopCorner");
 const CORNER_LOGICAL_PX: f32 = 6.0;
 const MIN_CORNER_PX: i32 = 4;
 
-const CORNER_EX_STYLE: WINDOW_EX_STYLE = WINDOW_EX_STYLE(
-    WS_EX_LAYERED.0 | WS_EX_TOPMOST.0 | WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0,
-);
+const CORNER_EX_STYLE: WINDOW_EX_STYLE =
+    WINDOW_EX_STYLE(WS_EX_LAYERED.0 | WS_EX_TOPMOST.0 | WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0);
 
 static PRESSED: AtomicBool = AtomicBool::new(false);
 
@@ -178,12 +177,7 @@ fn contains(rect: RECT, point: POINT) -> bool {
     point.x >= rect.left && point.x < rect.right && point.y >= rect.top && point.y < rect.bottom
 }
 
-unsafe extern "system" fn corner_wndproc(
-    hwnd: HWND,
-    msg: u32,
-    w: WPARAM,
-    l: LPARAM,
-) -> LRESULT {
+unsafe extern "system" fn corner_wndproc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match msg {
         WM_MOUSEACTIVATE => return LRESULT(MA_NOACTIVATE as isize),
         WM_LBUTTONDOWN => {

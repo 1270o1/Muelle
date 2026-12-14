@@ -3,7 +3,10 @@ mod panels;
 pub use panels::{Origin, Side, StartAnchor, follow_panel};
 
 use std::{
-    sync::atomic::{AtomicBool, AtomicI64, AtomicIsize, Ordering},
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, AtomicI64, AtomicIsize, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -520,6 +523,7 @@ pub fn toggle_hidden_icons(anchor: (i32, i32)) {
     // leave it there until Enter has opened the flyout.
     // Publish the new anchor before Win+B can generate show/location events.
     HELD_FLYOUT.store(0, Ordering::Relaxed);
+    clear_overflow_origin();
     HELD_ANCHOR.store(pack(anchor), Ordering::Relaxed);
     CLOSING_FLYOUT.store(false, Ordering::Relaxed);
     FLYOUT_FOCUSED.store(false, Ordering::Relaxed);
@@ -660,6 +664,120 @@ const HIDDEN_ICONS_DISMISS: Duration = Duration::from_millis(150);
 /// The hidden-icons flyout Muelle opened, and the arrow it hangs under.
 static HELD_FLYOUT: AtomicIsize = AtomicIsize::new(0);
 static HELD_ANCHOR: AtomicI64 = AtomicI64::new(0);
+static HELD_ORIGIN: Mutex<Option<OverflowOrigin>> = Mutex::new(None);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct OverflowOrigin {
+    hwnd: isize,
+    dpi: i32,
+    width: i32,
+    height: i32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct OverflowPlacement {
+    left: i32,
+    top: i32,
+    size: Option<(i32, i32)>,
+}
+
+fn clear_overflow_origin() {
+    *HELD_ORIGIN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+}
+
+fn record_overflow_origin(
+    hwnd: isize,
+    dpi: i32,
+    width: i32,
+    height: i32,
+) -> Option<OverflowOrigin> {
+    if width <= 0 || height <= 0 || dpi <= 0 {
+        return None;
+    }
+    let mut guard = HELD_ORIGIN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if guard.is_none_or(|origin| origin.hwnd != hwnd) {
+        *guard = Some(OverflowOrigin {
+            hwnd,
+            dpi,
+            width,
+            height,
+        });
+    }
+    *guard
+}
+
+fn scale_dimension(value: i32, from_dpi: i32, to_dpi: i32) -> i32 {
+    if value <= 0 || from_dpi <= 0 || to_dpi <= 0 || from_dpi == to_dpi {
+        return value;
+    }
+    ((i64::from(value) * i64::from(to_dpi) + i64::from(from_dpi) / 2) / i64::from(from_dpi))
+        .clamp(1, i64::from(i32::MAX)) as i32
+}
+
+/// Computes the target position (and optional DPI-corrected size) for the
+/// hidden-icons flyout under `anchor` on `screen` at `target_scale`.
+///
+/// Moving `TopLevelWindowForOverflowXamlIsland` across displays with different
+/// DPI scales using `SWP_NOSIZE` rescales its XAML Island content without
+/// resizing its host HWND, clipping the right column and bottom edge (#234).
+/// To avoid `WM_DPICHANGED` double-scaling, the first move crosses displays
+/// with `SWP_NOSIZE` positioned for the expected scaled size; once the window's
+/// DPI matches the target display, if Explorer left the HWND stuck at the
+/// origin DPI's dimensions, it is resized in place to match the target DPI.
+fn overflow_layout(
+    rect: RECT,
+    current_dpi: i32,
+    origin: Option<OverflowOrigin>,
+    screen: RECT,
+    target_scale: f32,
+    (center, anchor_top): (i32, i32),
+    is_xaml_island: bool,
+) -> Option<OverflowPlacement> {
+    let width = rect.right - rect.left;
+    let height = rect.bottom - rect.top;
+    if width <= 0 || height <= 0 {
+        return None;
+    }
+    let target_dpi = (target_scale * 96.0).round().max(96.0) as i32;
+    let (layout_size, resize_to) = match origin {
+        Some(origin)
+            if is_xaml_island
+                && origin.dpi > 0
+                && origin.dpi != target_dpi
+                && (width, height) == (origin.width, origin.height) =>
+        {
+            let scaled = (
+                scale_dimension(origin.width, origin.dpi, target_dpi),
+                scale_dimension(origin.height, origin.dpi, target_dpi),
+            );
+            if current_dpi == target_dpi && scaled != (width, height) {
+                (scaled, Some(scaled))
+            } else {
+                (scaled, None)
+            }
+        }
+        _ => ((width, height), None),
+    };
+    let inset = if is_xaml_island {
+        (HIDDEN_ICONS_INSET * target_dpi + 48) / 96
+    } else {
+        0
+    };
+    let margin = (HIDDEN_ICONS_MARGIN * target_dpi + 48) / 96;
+    let (left, top) = panels::position(screen, layout_size, (center, anchor_top - inset), margin);
+    if (rect.left, rect.top) == (left, top) && resize_to.is_none() {
+        return None;
+    }
+    Some(OverflowPlacement {
+        left,
+        top,
+        size: resize_to,
+    })
+}
 
 fn pack((center, top): (i32, i32)) -> i64 {
     (i64::from(center) << 32) | i64::from(top as u32)
@@ -692,6 +810,7 @@ pub fn follow_hidden_icons(window: HWND) {
         keep_under(window, unpack(HELD_ANCHOR.load(Ordering::Relaxed)));
     } else {
         HELD_FLYOUT.store(0, Ordering::Relaxed);
+        clear_overflow_origin();
         FLYOUT_FOCUSED.store(false, Ordering::Relaxed);
     }
 }
@@ -1049,8 +1168,9 @@ fn open_overflow() -> Option<HWND> {
     (!found.0.is_null()).then_some(found)
 }
 
-/// Moves `flyout` (keeping its size) so it hangs centred under `anchor`,
-/// inside the display of that menu bar. Does nothing once it is there.
+/// Moves `flyout` so it hangs centred under `anchor`, inside the display of
+/// that menu bar, rescaling its host window if Explorer kept the primary
+/// monitor's pixel dimensions after moving to a display with a different DPI.
 fn keep_under(flyout: HWND, (center, top): (i32, i32)) {
     let _dpi = panels::PhysicalCoordinates::new();
     // The bar's last row of pixels: `top` is its bottom edge.
@@ -1065,36 +1185,36 @@ fn keep_under(flyout: HWND, (center, top): (i32, i32)) {
     if unsafe { GetWindowRect(flyout, &mut rect) }.is_err() {
         return;
     }
+    // SAFETY: Read-only; 0 for a window that is gone.
+    let current_dpi = unsafe { GetDpiForWindow(flyout) } as i32;
     let width = rect.right - rect.left;
-    // Windows 10's flyout has no such space.
-    let inset = if crate::tracker::class_name(flyout) == "TopLevelWindowForOverflowXamlIsland" {
-        // SAFETY: Read-only; 0 for a window that is gone, then no inset.
-        HIDDEN_ICONS_INSET * unsafe { GetDpiForWindow(flyout) } as i32 / 96
-    } else {
-        0
-    };
-    let screen = monitor.screen;
-    let (left, top) = panels::position(
-        screen,
-        (width, rect.bottom - rect.top),
-        (center, top - inset),
-        HIDDEN_ICONS_MARGIN,
-    );
-    if (rect.left, rect.top) == (left, top) {
+    let height = rect.bottom - rect.top;
+    let origin = record_overflow_origin(flyout.0 as isize, current_dpi, width, height);
+    let is_xaml_island =
+        crate::tracker::class_name(flyout) == "TopLevelWindowForOverflowXamlIsland";
+    let Some(placement) = overflow_layout(
+        rect,
+        current_dpi,
+        origin,
+        monitor.screen,
+        monitor.scale,
+        (center, top),
+        is_xaml_island,
+    ) else {
         return;
-    }
-    // SAFETY: Moves a window of the same user session; its size and
-    // z-order stay as Windows set them.
-    unsafe {
-        let _ = SetWindowPos(
-            flyout,
-            None,
-            left,
-            top,
+    };
+    let (cx, cy, flags) = match placement.size {
+        Some((w, h)) => (w, h, SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS),
+        None => (
             0,
             0,
             SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
-        );
+        ),
+    };
+    // SAFETY: Moves (and, when crossing mixed-DPI displays, DPI-rescales) a
+    // window of the same user session; its z-order stays as Windows set it.
+    unsafe {
+        let _ = SetWindowPos(flyout, None, placement.left, placement.top, cx, cy, flags);
     }
 }
 
@@ -1748,5 +1868,95 @@ mod tests {
             is_shell_desktop: false,
             covers_monitor: true,
         }));
+    }
+
+    #[test]
+    fn overflow_layout_rescales_stuck_xaml_flyout_on_mixed_dpi_secondary_monitor() {
+        let secondary = RECT {
+            left: 1920,
+            top: 0,
+            right: 3840,
+            bottom: 1080,
+        };
+        let anchor = (3200, 42); // 150% DPI secondary monitor (144 DPI)
+        let origin = Some(OverflowOrigin {
+            hwnd: 1,
+            dpi: 96,
+            width: 184,
+            height: 152,
+        });
+        // Step 1: still on 96 DPI primary monitor -> move without resizing yet
+        // (avoids WM_DPICHANGED double-scaling), centered for 150% size (276x228).
+        let primary_rect = RECT {
+            left: 1700,
+            top: 900,
+            right: 1884,
+            bottom: 1052,
+        };
+        let step1 = OverflowPlacement {
+            left: 3200 - 276 / 2,
+            top: 42 - 18, // 12 * 1.5 = 18 px shadow inset
+            size: None,
+        };
+        assert_eq!(
+            overflow_layout(primary_rect, 96, origin, secondary, 1.5, anchor, true),
+            Some(step1)
+        );
+
+        // Step 2: arrived on 144 DPI secondary monitor, Explorer left HWND at 184x152 ->
+        // resize in place to 276x228.
+        let stuck_rect = RECT {
+            left: step1.left,
+            top: step1.top,
+            right: step1.left + 184,
+            bottom: step1.top + 152,
+        };
+        let step2 = OverflowPlacement {
+            left: step1.left,
+            top: step1.top,
+            size: Some((276, 228)),
+        };
+        assert_eq!(
+            overflow_layout(stuck_rect, 144, origin, secondary, 1.5, anchor, true),
+            Some(step2)
+        );
+
+        // Step 3: now at 276x228 on 144 DPI -> already settled (no-op).
+        let settled = RECT {
+            left: step2.left,
+            top: step2.top,
+            right: step2.left + 276,
+            bottom: step2.top + 228,
+        };
+        assert_eq!(
+            overflow_layout(settled, 144, origin, secondary, 1.5, anchor, true),
+            None
+        );
+
+        // If Explorer already resized the window itself on WM_DPICHANGED, keep its size.
+        let self_resized = RECT {
+            left: step1.left,
+            top: step1.top,
+            right: step1.left + 272,
+            bottom: step1.top + 224,
+        };
+        assert_eq!(
+            overflow_layout(self_resized, 144, origin, secondary, 1.5, anchor, true),
+            Some(OverflowPlacement {
+                left: 3200 - 272 / 2,
+                top: step1.top,
+                size: None,
+            })
+        );
+
+        // Same-DPI move never resizes.
+        assert_eq!(
+            overflow_layout(primary_rect, 96, origin, secondary, 1.0, anchor, true),
+            Some(OverflowPlacement {
+                left: 3200 - 184 / 2,
+                top: 42 - 12,
+                size: None,
+            })
+        );
     }
 }

@@ -24,10 +24,10 @@ use windows::{
             Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent},
             WindowsAndMessaging::{
                 CreateWindowExW, DefWindowProcW, DestroyWindow, GetCursorPos, IDC_ARROW,
-                LoadCursorW, MA_NOACTIVATE, RegisterClassW, WINDOW_EX_STYLE, WM_LBUTTONUP,
-                WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_RBUTTONUP, WNDCLASSW,
-                WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW,
-                WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
+                LoadCursorW, MA_NOACTIVATE, RegisterClassW, SetTimer, WINDOW_EX_STYLE,
+                WM_LBUTTONUP, WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_RBUTTONUP,
+                WNDCLASSW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP,
+                WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
             },
         },
     },
@@ -37,9 +37,9 @@ use windows::{
 use crate::scene::{Frame, Scene, SceneInput, SlotContent, Theme};
 
 use super::{
-    APPBAR_CALLBACK, App, ENTER_HALO, Entry, FLOAT_MARGIN, HOVER_OMEGA, LABEL_ROOM, LEAVE_HALO,
-    Outside, RANGE_IN_ICONS, REVEAL_STRIP, Role, SHADOW_ROOM, SIDE_LABEL_MAX, Stage, StageKey,
-    WM_MOUSELEAVE, place,
+    APPBAR_CALLBACK, App, ENTER_HALO, Entry, FLOAT_MARGIN, HIDE_DELAY_MS, HIDE_TIMER, HOVER_OMEGA,
+    LABEL_ROOM, LEAVE_HALO, Outside, RANGE_IN_ICONS, REVEAL_STRIP, Role, SHADOW_ROOM,
+    SIDE_LABEL_MAX, Stage, StageKey, WM_MOUSELEAVE, place,
     rendering::{dock_origin, indicator_edge_padding},
     window_of, with_app, with_app_then,
 };
@@ -68,6 +68,8 @@ pub(super) struct DockMirror {
     pub(super) hovering: bool,
     pub(super) cursor: f32,
     pub(super) amount: Spring,
+    /// 0 out, 1 away: it hides as the main Dock does (issue #235).
+    pub(super) slide: Spring,
     pub(super) hovered: Option<usize>,
 }
 
@@ -83,7 +85,7 @@ impl Drop for DockMirror {
 }
 
 impl DockMirror {
-    fn create(gfx: &crate::gfx::Gfx, screen: RECT) -> Result<Self> {
+    fn create(gfx: &crate::gfx::Gfx, screen: RECT, slide_omega: f32) -> Result<Self> {
         let (visual, input) = unsafe {
             let instance = GetModuleHandleW(None)?;
             RegisterClassW(&WNDCLASSW {
@@ -148,6 +150,7 @@ impl DockMirror {
             hovering: false,
             cursor: 0.0,
             amount: Spring::at(0.0, HOVER_OMEGA),
+            slide: Spring::at(0.0, slide_omega),
             hovered: None,
         })
     }
@@ -158,8 +161,12 @@ impl DockMirror {
         };
         let visible = !self.fullscreen;
         place(self.visual, &stage.window_zone, visible)?;
+        // Away, only the strip at the screen edge brings it out, as the main
+        // Dock's: windows under it take every other click.
         let input_zone = if self.hovering {
             &stage.hover_zone
+        } else if self.slide.target == 1.0 {
+            &stage.edge_zone
         } else {
             &stage.rest_zone
         };
@@ -190,7 +197,7 @@ impl DockMirror {
             lifts: &lifts,
             drag: None,
             target: None,
-            slide: 0.0,
+            slide: self.slide.value,
             snap: at_rest,
         })
     }
@@ -246,7 +253,11 @@ impl App {
                 .dock_mirrors
                 .iter()
                 .any(|mirror| mirror.screen == monitor.screen)
-                && let Ok(mirror) = DockMirror::create(&self.gfx, monitor.screen)
+                && let Ok(mirror) = DockMirror::create(
+                    &self.gfx,
+                    monitor.screen,
+                    self.config.dock_auto_hide_speed.omega(),
+                )
             {
                 self.dock_mirrors.push(mirror);
             }
@@ -257,6 +268,8 @@ impl App {
                 self.refresh_dock_mirror(index, *monitor)?;
             }
         }
+        // A new display's Dock hides at once if the main one would.
+        self.hide_unused_dock_mirrors();
         Ok(())
     }
 
@@ -271,8 +284,9 @@ impl App {
             scale: monitor.scale,
             look: crate::appearance::current(),
             bin_full: self.bin_full,
-            auto_hide: false,
-            smart_hide: false,
+            // Its reserved strip follows hiding: rebuilt when that changes.
+            auto_hide: self.config.auto_hide,
+            smart_hide: self.config.smart_hide,
             icon_size: self.config.icon_size,
             density: self.config.dock_density,
             max_scale: self.config.max_scale(),
@@ -525,11 +539,14 @@ impl App {
     pub(super) fn step_dock_mirrors(&mut self, dt: f32) {
         for mirror in &mut self.dock_mirrors {
             mirror.amount.step(dt);
+            mirror.slide.step(dt);
         }
     }
 
     pub(super) fn dock_mirrors_animating(&self) -> bool {
-        self.dock_mirrors.iter().any(|m| !m.amount.is_settled())
+        self.dock_mirrors
+            .iter()
+            .any(|m| !m.amount.is_settled() || !m.slide.is_settled())
     }
 
     pub(super) fn refresh_dock_mirror_backdrops(&self) -> Result<()> {
@@ -581,6 +598,8 @@ impl App {
         let was_hovering = mirror.hovering;
         mirror.hovering = true;
         mirror.amount.target = 1.0;
+        // Its edge strip brings it out, as the main Dock's.
+        mirror.slide.target = 0.0;
         let mut track = TRACKMOUSEEVENT {
             cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
             dwFlags: TME_LEAVE,
@@ -611,6 +630,11 @@ impl App {
         mirror.place_windows()?;
         mirror.render()?;
         self.last_frame = Instant::now();
+        if self.config.hides_automatically() {
+            // SAFETY: Timer on the main Dock's window, whose expiry decides
+            // every Dock's hiding (`hide_if_unused`).
+            unsafe { SetTimer(Some(self.input), HIDE_TIMER, HIDE_DELAY_MS, None) };
+        }
         Ok(())
     }
 

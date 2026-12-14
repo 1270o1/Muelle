@@ -326,11 +326,16 @@ pub fn menu_bar_mirror_event(hwnd: HWND, event: crate::menubar::MirrorEvent) -> 
         let Some(primary) = app.menubar.as_mut() else {
             return Ok(None);
         };
+        if matches!(event, MirrorEvent::DpiChanged) {
+            primary.refresh(&gfx)?;
+            return Ok(None);
+        }
         // A click is handled as on the primary bar, once the gesture is over.
         let mut click = None;
         let mut context = None;
         primary.with_bar(&gfx, hwnd.0 as isize, |bar| {
             match event {
+                MirrorEvent::DpiChanged => {}
                 MirrorEvent::Context(x, y) => context = Some((x, y)),
                 MirrorEvent::Press(x, y) => {
                     if !bar.press_progress(&gfx, x, y)?

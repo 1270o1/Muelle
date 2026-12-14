@@ -27,6 +27,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   start, which happened now and then on slower Windows 10 sign-ins until
   Muelle was restarted (#230). As soon as it shows, by taking the focus or
   sliding in, the Dock hides it again, with no timers or polling.
+- With the Dock on "All displays" and automatic or intelligent hiding, the
+  Docks on the other displays hide as the main one does and come out at their edge.
+  They stayed out and covered the windows under them, which could not be
+  reached (#235).
 
 ### Español
 
@@ -50,6 +54,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   de Windows 10 hasta reiniciar Muelle (#230). En cuanto aparece, porque toma
   el foco o se desliza, el Dock la vuelve a ocultar, sin temporizadores ni
   sondeos.
+- Con el Dock en «Todas las pantallas» y la ocultación automática o
+  inteligente, los Docks de las otras pantallas se ocultan como el principal y salen en su
+  borde. Se quedaban a la vista y tapaban las ventanas de debajo, que no se
+  podían usar (#235).
 
 ## [0.1.39]
 
