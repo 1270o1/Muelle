@@ -24,10 +24,10 @@ use windows::{
             Input::KeyboardAndMouse::{TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent},
             WindowsAndMessaging::{
                 CreateWindowExW, DefWindowProcW, DestroyWindow, GetCursorPos, IDC_ARROW,
-                LoadCursorW, MA_NOACTIVATE, RegisterClassW, WM_LBUTTONUP, WM_MBUTTONUP,
-                WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_RBUTTONUP, WNDCLASSW, WS_EX_LAYERED,
-                WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-                WS_EX_TRANSPARENT, WS_POPUP,
+                LoadCursorW, MA_NOACTIVATE, RegisterClassW, WINDOW_EX_STYLE, WM_LBUTTONUP,
+                WM_MBUTTONUP, WM_MOUSEACTIVATE, WM_MOUSEMOVE, WM_RBUTTONUP, WNDCLASSW,
+                WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_NOREDIRECTIONBITMAP, WS_EX_TOOLWINDOW,
+                WS_EX_TOPMOST, WS_EX_TRANSPARENT, WS_POPUP,
             },
         },
     },
@@ -45,6 +45,17 @@ use super::{
 };
 
 const MIRROR_CLASS: windows::core::PCWSTR = w!("MuelleDockMirror");
+/// Extended style for a secondary display's visual surface. `WS_EX_TRANSPARENT`
+/// only passes clicks through to other processes when paired with `WS_EX_LAYERED`
+/// (issue #205).
+const VISUAL_EX_STYLE: WINDOW_EX_STYLE = WINDOW_EX_STYLE(
+    WS_EX_NOREDIRECTIONBITMAP.0
+        | WS_EX_TOPMOST.0
+        | WS_EX_TOOLWINDOW.0
+        | WS_EX_NOACTIVATE.0
+        | WS_EX_LAYERED.0
+        | WS_EX_TRANSPARENT.0,
+);
 
 pub(super) struct DockMirror {
     pub(super) screen: RECT,
@@ -83,11 +94,7 @@ impl DockMirror {
                 ..Default::default()
             });
             let visual = CreateWindowExW(
-                WS_EX_NOREDIRECTIONBITMAP
-                    | WS_EX_TOPMOST
-                    | WS_EX_TOOLWINDOW
-                    | WS_EX_NOACTIVATE
-                    | WS_EX_TRANSPARENT,
+                VISUAL_EX_STYLE,
                 MIRROR_CLASS,
                 w!("Muelle"),
                 WS_POPUP,
@@ -684,5 +691,47 @@ impl App {
         };
         let _ = point;
         Ok(None)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mirror_visual_window_is_click_through_across_processes() -> Result<()> {
+        use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GetWindowLongPtrW};
+        // SAFETY: Registers a test-local class and creates/destroys a hidden 0x0 HWND.
+        let ex_style = unsafe {
+            let instance = GetModuleHandleW(None)?;
+            RegisterClassW(&WNDCLASSW {
+                lpfnWndProc: Some(mirror_dock_wndproc),
+                hInstance: instance.into(),
+                lpszClassName: MIRROR_CLASS,
+                ..Default::default()
+            });
+            let hwnd = CreateWindowExW(
+                VISUAL_EX_STYLE,
+                MIRROR_CLASS,
+                w!("Muelle mirror visual test"),
+                WS_POPUP,
+                0,
+                0,
+                0,
+                0,
+                None,
+                None,
+                Some(instance.into()),
+                None,
+            )?;
+            let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+            let _ = DestroyWindow(hwnd);
+            style
+        };
+        assert_ne!(ex_style & WS_EX_NOREDIRECTIONBITMAP.0, 0);
+        assert_ne!(ex_style & WS_EX_LAYERED.0, 0);
+        assert_ne!(ex_style & WS_EX_TRANSPARENT.0, 0);
+        assert_ne!(ex_style & WS_EX_NOACTIVATE.0, 0);
+        Ok(())
     }
 }

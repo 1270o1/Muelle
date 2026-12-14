@@ -43,8 +43,8 @@ interface KeyPress {
  * A key press written as `muelle_config::Hotkey` reads it. `undefined` while
  * only modifiers are down; `null` for a combination that cannot be claimed.
  */
-/** As `muelle_config::Hotkey::DEFAULT`. */
-export const DEFAULT_HOTKEY = "Alt+Space";
+/** As `muelle_config::Hotkey::DEFAULT`: Windows Search's own shortcut. */
+export const DEFAULT_HOTKEY = "Win+S";
 
 export function shortcutFrom(press: KeyPress): string | null | undefined {
   const { keyCode } = press;
@@ -223,6 +223,7 @@ export function SearchSection({ t, search, onChange, flush }: SearchSectionProps
         {/* Launchpad alone opens with the Windows key and leaves the shortcut free. */}
         <SubRow label={t.searchShortcut} hint={shortcutHint} open={search.enabled && search.style !== "launchpad"}>
           <div className="push-group">
+            {/* Windows keeps Win+S to itself, so it cannot be recorded back. */}
             {search.hotkey !== DEFAULT_HOTKEY && !recording ? (
               <button type="button" className="push" onClick={() => onChange({ hotkey: DEFAULT_HOTKEY })}>
                 {t.searchShortcutReset.replace("{shortcut}", DEFAULT_HOTKEY)}
