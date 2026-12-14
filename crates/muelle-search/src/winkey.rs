@@ -1,7 +1,7 @@
-//! Handling Windows-key shortcuts that Windows reserves.
+//! Opening the launcher with a tap of the Windows key.
 //!
 //! Windows does not let a program claim the key as a shortcut, so a low level
-//! keyboard hook watches for the launcher tap and Windows Search combination.
+//! keyboard hook watches for it being pressed and released with nothing else.
 
 use std::cell::RefCell;
 use std::sync::mpsc;
@@ -25,74 +25,35 @@ use muelle_shell::search_link;
 /// A key no keyboard has. Windows opens Start only for a Windows key released
 /// with nothing pressed in between, so this is pressed in between.
 const MASK: VIRTUAL_KEY = VIRTUAL_KEY(0xE8);
-const SEARCH_KEY: u16 = b'S' as u16;
 
 /// Whether the Windows key held down is still on its own.
 #[derive(Default)]
 struct Tap {
     held: Option<u16>,
     alone: bool,
-    swallow_search: bool,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum KeyAction {
-    Pass,
-    Suppress,
-    Search,
-    Launchpad,
 }
 
 impl Tap {
     /// A key went down. `repeat` is a key already down, `others` a modifier
     /// held along with it.
-    fn press(
-        &mut self,
-        key: u16,
-        repeat: bool,
-        others: bool,
-        windows_down: bool,
-        search: bool,
-    ) -> KeyAction {
-        if key == SEARCH_KEY && self.swallow_search {
-            return KeyAction::Suppress;
-        }
+    fn press(&mut self, key: u16, repeat: bool, others: bool) {
         if !is_windows(key) {
             self.alone = false;
-            if key == SEARCH_KEY && search && windows_down && !others {
-                self.swallow_search = true;
-                return KeyAction::Search;
-            }
         } else if !repeat {
             // A release can go unseen, as after locking the PC, so a new
             // press starts over.
-            self.swallow_search = false;
             self.alone = !others && self.held.is_none_or(|held| held == key);
             self.held = Some(key);
         }
-        KeyAction::Pass
     }
 
-    /// Tracks a key release and chooses the action, if any.
-    fn release(&mut self, key: u16, launchpad: bool) -> KeyAction {
-        if key == SEARCH_KEY && self.swallow_search {
-            self.swallow_search = false;
-            return KeyAction::Suppress;
-        }
+    /// A key came up. `true` if it ends a tap of the Windows key.
+    fn release(&mut self, key: u16) -> bool {
         if self.held != Some(key) {
-            return KeyAction::Pass;
+            return false;
         }
         self.held = None;
-        if launchpad && std::mem::take(&mut self.alone) {
-            KeyAction::Launchpad
-        } else {
-            self.alone = false;
-            KeyAction::Pass
-        }
-    }
-
-    fn cancel_search(&mut self) {
-        self.swallow_search = false;
+        std::mem::take(&mut self.alone)
     }
 }
 
@@ -101,8 +62,9 @@ fn is_windows(key: u16) -> bool {
 }
 
 thread_local! {
-    /// The window and key state. The hook runs on the thread that set it.
-    static STATE: RefCell<HookState> = RefCell::default();
+    /// The window to tell, and the key so far. The hook runs on the thread
+    /// that set it.
+    static STATE: RefCell<(isize, Tap)> = RefCell::default();
 }
 
 fn down(key: VIRTUAL_KEY) -> bool {
@@ -136,35 +98,6 @@ fn release_masked(key: u16) -> bool {
     sent == inputs.len() as u32
 }
 
-fn mask_chord() -> bool {
-    let inputs = [
-        stroke(MASK, KEYBD_EVENT_FLAGS(0)),
-        stroke(MASK, KEYEVENTF_KEYUP),
-    ];
-    // SAFETY: A slice of complete inputs and the size of one.
-    let sent = unsafe { SendInput(&inputs, size_of::<INPUT>() as i32) };
-    if sent == inputs.len() as u32 {
-        true
-    } else {
-        if sent > 0 {
-            let release = [stroke(MASK, KEYEVENTF_KEYUP)];
-            // SAFETY: Releases the mask if only its key-down was sent.
-            unsafe {
-                let _ = SendInput(&release, size_of::<INPUT>() as i32);
-            }
-        }
-        false
-    }
-}
-
-#[derive(Default)]
-struct HookState {
-    window: isize,
-    tap: Tap,
-    launchpad: bool,
-    search: bool,
-}
-
 unsafe extern "system" fn hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     if code == HC_ACTION as i32 {
         // SAFETY: For this hook, lparam points at the key's details.
@@ -176,54 +109,28 @@ unsafe extern "system" fn hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRE
         if !(sent && (is_windows(key) || key == MASK.0)) {
             let message = wparam.0 as u32;
             let pressed = message == WM_KEYDOWN || message == WM_SYSKEYDOWN;
-            let (action, window) = STATE.with_borrow_mut(|state| {
+            let window = STATE.with_borrow_mut(|(window, tap)| {
                 if pressed {
                     let others = [VK_CONTROL, VK_SHIFT, VK_MENU].into_iter().any(down);
-                    let windows_down = down(VK_LWIN) || down(VK_RWIN);
-                    let action = state.tap.press(
-                        key,
-                        down(VIRTUAL_KEY(key)),
-                        others,
-                        windows_down,
-                        state.search,
-                    );
-                    (action, state.window)
+                    tap.press(key, down(VIRTUAL_KEY(key)), others);
+                    None
                 } else {
-                    (state.tap.release(key, state.launchpad), state.window)
+                    tap.release(key).then_some(*window)
                 }
             });
-            match action {
-                KeyAction::Search => {
-                    if mask_chord() {
-                        // SAFETY: Posting to the search window, which may be gone.
-                        let posted = unsafe {
-                            PostMessageW(
-                                Some(HWND(window as *mut _)),
-                                search_link::HOTKEY,
-                                WPARAM(0),
-                                LPARAM(0),
-                            )
-                        };
-                        if posted.is_ok() {
-                            return LRESULT(1);
-                        }
-                    }
-                    STATE.with_borrow_mut(|state| state.tap.cancel_search());
+            if let Some(window) = window
+                && release_masked(key)
+            {
+                // SAFETY: Posting to the search window, which may be gone.
+                unsafe {
+                    let _ = PostMessageW(
+                        Some(HWND(window as *mut _)),
+                        search_link::SHOW_LAUNCHPAD,
+                        WPARAM(0),
+                        LPARAM(0),
+                    );
                 }
-                KeyAction::Launchpad if release_masked(key) => {
-                    // SAFETY: Posting to the search window, which may be gone.
-                    unsafe {
-                        let _ = PostMessageW(
-                            Some(HWND(window as *mut _)),
-                            search_link::SHOW_LAUNCHPAD,
-                            WPARAM(0),
-                            LPARAM(0),
-                        );
-                    }
-                    return LRESULT(1);
-                }
-                KeyAction::Suppress => return LRESULT(1),
-                KeyAction::Pass | KeyAction::Launchpad => {}
+                return LRESULT(1);
             }
         }
     }
@@ -236,21 +143,15 @@ unsafe extern "system" fn hook(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRE
 pub struct WinKey {
     thread: u32,
     join: Option<JoinHandle<()>>,
-    launchpad: bool,
-    search: bool,
 }
 
 impl WinKey {
-    pub fn watch(window: HWND, launchpad: bool, search: bool) -> Option<Self> {
+    pub fn watch(window: HWND) -> Option<Self> {
         let window = window.0 as isize;
         let (ready, started) = mpsc::channel();
         let join = std::thread::spawn(move || {
             let mut message = MSG::default();
-            STATE.with_borrow_mut(|state| {
-                state.window = window;
-                state.launchpad = launchpad;
-                state.search = search;
-            });
+            STATE.with_borrow_mut(|state| state.0 = window);
             // SAFETY: The queue is made before the thread's id is given out,
             // and the hook is removed by the thread that set it.
             unsafe {
@@ -266,13 +167,7 @@ impl WinKey {
         Some(Self {
             thread: started.recv().ok()?,
             join: Some(join),
-            launchpad,
-            search,
         })
-    }
-
-    pub fn watches(&self, launchpad: bool, search: bool) -> bool {
-        self.launchpad == launchpad && self.search == search
     }
 }
 
@@ -298,70 +193,29 @@ mod tests {
     #[test]
     fn only_a_tap_of_the_windows_key_alone_counts() {
         let mut tap = Tap::default();
-        tap.press(WIN, false, false, false, false);
-        tap.press(WIN, true, false, false, false);
-        assert_eq!(tap.release(WIN, true), KeyAction::Launchpad);
+        tap.press(WIN, false, false);
+        tap.press(WIN, true, false);
+        assert!(tap.release(WIN));
         // A combination, and the release of its other key first.
-        tap.press(WIN, false, false, false, false);
-        tap.press(D, false, false, false, false);
-        assert_eq!(tap.release(D, true), KeyAction::Pass);
-        assert_eq!(tap.release(WIN, true), KeyAction::Pass);
+        tap.press(WIN, false, false);
+        tap.press(D, false, false);
+        assert!(!tap.release(D));
+        assert!(!tap.release(WIN));
         // Control held before it.
-        tap.press(WIN, false, true, false, false);
-        assert_eq!(tap.release(WIN, true), KeyAction::Pass);
+        tap.press(WIN, false, true);
+        assert!(!tap.release(WIN));
         // Both Windows keys.
-        tap.press(WIN, false, false, false, false);
-        tap.press(VK_RWIN.0, false, false, false, false);
-        assert_eq!(tap.release(VK_RWIN.0, true), KeyAction::Pass);
+        tap.press(WIN, false, false);
+        tap.press(VK_RWIN.0, false, false);
+        assert!(!tap.release(VK_RWIN.0));
     }
 
     #[test]
     fn a_release_never_seen_does_not_spoil_the_next_tap() {
         let mut tap = Tap::default();
-        tap.press(WIN, false, false, false, false);
-        tap.press(0x4C, false, false, false, false);
-        tap.press(WIN, false, false, false, false);
-        assert_eq!(tap.release(WIN, true), KeyAction::Launchpad);
-    }
-
-    #[test]
-    fn windows_search_chord_is_suppressed_until_the_key_is_released() {
-        let mut tap = Tap::default();
-        tap.press(WIN, false, false, true, true);
-        assert_eq!(
-            tap.press(SEARCH_KEY, false, false, true, true),
-            KeyAction::Search
-        );
-        assert_eq!(
-            tap.press(SEARCH_KEY, true, false, true, true),
-            KeyAction::Suppress
-        );
-        assert_eq!(tap.release(SEARCH_KEY, true), KeyAction::Suppress);
-        assert_eq!(tap.release(WIN, true), KeyAction::Pass);
-    }
-
-    #[test]
-    fn modified_windows_search_chords_are_not_intercepted() {
-        let mut tap = Tap::default();
-        tap.press(WIN, false, true, true, true);
-        assert_eq!(
-            tap.press(SEARCH_KEY, false, true, true, true),
-            KeyAction::Pass
-        );
-        assert_eq!(tap.release(SEARCH_KEY, true), KeyAction::Pass);
-        assert_eq!(tap.release(WIN, true), KeyAction::Pass);
-    }
-
-    #[test]
-    fn windows_search_is_not_intercepted_without_the_spotlight_shortcut() {
-        let mut tap = Tap::default();
-        tap.press(WIN, false, false, true, false);
-        assert_eq!(
-            tap.press(SEARCH_KEY, false, false, true, false),
-            KeyAction::Pass
-        );
-        assert_eq!(tap.release(SEARCH_KEY, true), KeyAction::Pass);
-        // A combination, not a tap: Windows opens its own search.
-        assert_eq!(tap.release(WIN, true), KeyAction::Pass);
+        tap.press(WIN, false, false);
+        tap.press(0x4C, false, false);
+        tap.press(WIN, false, false);
+        assert!(tap.release(WIN));
     }
 }

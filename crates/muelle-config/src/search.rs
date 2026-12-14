@@ -8,7 +8,7 @@ pub const MOD_CONTROL: u32 = 0x2;
 pub const MOD_SHIFT: u32 = 0x4;
 pub const MOD_WIN: u32 = 0x8;
 
-/// A global shortcut, written in the file as text such as `Win+S`.
+/// A global shortcut, written in the file as text such as `Alt+Space`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Hotkey {
     /// `MOD_*` bits, as `RegisterHotKey` takes them.
@@ -18,14 +18,12 @@ pub struct Hotkey {
 }
 
 impl Hotkey {
-    /// Windows Search, handled by Muelle's keyboard hook instead of RegisterHotKey.
-    pub const WINDOWS_SEARCH: Self = Self {
-        modifiers: MOD_WIN,
-        key: 'S' as u32,
+    pub const DEFAULT: Self = Self {
+        modifiers: MOD_ALT,
+        key: 0x20,
     };
-    pub const DEFAULT: Self = Self::WINDOWS_SEARCH;
 
-    /// Accepts a shortcut with a supported modifier and key.
+    /// Accepts a combination that is safe to claim from every other program.
     #[must_use]
     pub fn new(modifiers: u32, key: u32) -> Option<Self> {
         let known_key = matches!(key, 0x20 | 0x30..=0x39 | 0x41..=0x5A | 0x70..=0x7B);
@@ -460,7 +458,6 @@ mod tests {
 
     #[test]
     fn parses_hotkeys() {
-        assert_eq!(Hotkey::parse("Win+S"), Some(Hotkey::WINDOWS_SEARCH));
         let hotkey = Hotkey::parse("ctrl + Shift+k");
         assert_eq!(
             hotkey,
@@ -490,7 +487,6 @@ mod tests {
     fn an_older_file_gets_the_defaults_and_choices_round_trip() -> Result<(), serde_json::Error> {
         let legacy: SearchConfig = serde_json::from_str("{}")?;
         assert_eq!(legacy, SearchConfig::default());
-        assert_eq!(legacy.hotkey, "Win+S");
         let mut changed = SearchConfig {
             enabled: false,
             engine: SearchEngine::DuckDuckGo,
@@ -536,7 +532,7 @@ mod tests {
             ..SearchConfig::default()
         }
         .sanitized();
-        assert_eq!(config.hotkey, "Win+S");
+        assert_eq!(config.hotkey, "Alt+Space");
         assert_eq!(config.custom_search, "");
         assert_eq!((config.width, config.max_rows), (520, 12));
         assert_eq!(config.folders, ["D:\\Work"]);

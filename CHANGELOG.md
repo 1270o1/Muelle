@@ -29,6 +29,9 @@ copia la sección de la versión que se publica a la release de GitHub.
   once, when another popup of the bar was still closing.
 - Opening a menu or popup from the menu bar closes the hidden icons' flyout,
   which stayed open behind it.
+- A minimized window's preview in the Dock leaves room for its notification
+  badge, an unread count or a dot such as Teams', which showed behind the
+  preview (#219).
 - The options for the size of the icons and the clock are grouped in their own
   card in Settings.
 - The items on the right of the menu bar have their own size and spacing, the
@@ -99,6 +102,9 @@ copia la sección de la versión que se publica a la release de GitHub.
   cerraba al instante, si otro recuadro de la barra aún se estaba cerrando.
 - Abrir un menú o recuadro desde la barra superior cierra el panel de iconos
   ocultos, que se quedaba abierto detrás.
+- La vista previa de una ventana minimizada en el Dock deja sitio a su
+  distintivo de notificaciones, un contador o un punto como el de Teams, que
+  se veía detrás de la vista previa (#219).
 - Las opciones de tamaño de los iconos y del reloj quedan agrupadas en su
   propia tarjeta en Ajustes.
 - Los elementos de la derecha de la barra tienen su propio tamaño y
