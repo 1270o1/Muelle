@@ -269,6 +269,9 @@ pub struct SearchConfig {
     pub keep_query: bool,
     pub close_on_blur: bool,
 
+    /// Both on a new install. A file saved before there was a choice stays
+    /// with the search window, so an update does not take Start's place.
+    #[serde(default)]
     pub style: SearchStyle,
     /// Whether the wallpaper behind the launcher is blurred.
     pub launch_blur: bool,
@@ -457,6 +460,14 @@ mod tests {
     }
 
     #[test]
+    fn only_a_new_install_starts_with_the_launcher() -> Result<(), serde_json::Error> {
+        assert_eq!(SearchConfig::default().style, SearchStyle::Both);
+        let updated: SearchConfig = serde_json::from_str(r#"{"enabled":true}"#)?;
+        assert_eq!(updated.style, SearchStyle::Spotlight);
+        Ok(())
+    }
+
+    #[test]
     fn parses_hotkeys() {
         let hotkey = Hotkey::parse("ctrl + Shift+k");
         assert_eq!(
@@ -486,7 +497,13 @@ mod tests {
     #[test]
     fn an_older_file_gets_the_defaults_and_choices_round_trip() -> Result<(), serde_json::Error> {
         let legacy: SearchConfig = serde_json::from_str("{}")?;
-        assert_eq!(legacy, SearchConfig::default());
+        assert_eq!(
+            legacy,
+            SearchConfig {
+                style: SearchStyle::Spotlight,
+                ..SearchConfig::default()
+            }
+        );
         let mut changed = SearchConfig {
             enabled: false,
             engine: SearchEngine::DuckDuckGo,
