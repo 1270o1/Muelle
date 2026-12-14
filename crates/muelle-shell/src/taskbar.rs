@@ -23,11 +23,11 @@ use windows::{
             Shell::{ABM_GETSTATE, ABM_SETSTATE, ABS_AUTOHIDE, APPBARDATA, SHAppBarMessage},
             WindowsAndMessaging::{
                 FindWindowExW, FindWindowW, GA_ROOT, GW_OWNER, GWL_EXSTYLE, GetAncestor,
-                GetLayeredWindowAttributes, GetWindow, GetWindowLongPtrW, GetWindowRect,
-                GetWindowThreadProcessId, IsWindow, LWA_ALPHA, PostMessageW, SW_HIDE,
-                SWP_ASYNCWINDOWPOS, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
-                SWP_NOZORDER, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos,
-                ShowWindowAsync, WS_EX_LAYERED, WS_EX_TRANSPARENT,
+                GetClassNameW, GetLayeredWindowAttributes, GetWindow, GetWindowLongPtrW,
+                GetWindowRect, GetWindowThreadProcessId, IsWindow, IsWindowVisible, LWA_ALPHA,
+                PostMessageW, SW_HIDE, SWP_ASYNCWINDOWPOS, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+                SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SetLayeredWindowAttributes,
+                SetWindowLongPtrW, SetWindowPos, ShowWindowAsync, WS_EX_LAYERED, WS_EX_TRANSPARENT,
             },
         },
     },
@@ -197,6 +197,27 @@ pub fn is_taskbar(hwnd: HWND) -> bool {
     // Focus may belong to an internal taskbar control, not Shell_TrayWnd.
     // GA_ROOT follows parents only: owned flyouts remain independent windows.
     taskbars().contains(&unsafe { GetAncestor(hwnd, GA_ROOT) })
+}
+
+/// Whether the top-level window `hwnd`, as a foreground or move event gives
+/// it, is a taskbar that shows on screen although Muelle hides them all while
+/// it runs: Explorer drew it again, or finished starting only after the dock
+/// stopped retrying, as after a cold start on Windows 10 (issue #230). Cheap
+/// enough for every window move: no allocation and no window enumeration,
+/// one class read (under 1 µs) for any other window.
+#[must_use]
+pub fn is_exposed(hwnd: HWND) -> bool {
+    let mut class = [0u16; 32];
+    // SAFETY: Read-only queries; a gone window has no class and fails them.
+    unsafe {
+        let len = usize::try_from(GetClassNameW(hwnd, &mut class)).unwrap_or(0);
+        is_taskbar_class(&class[..len]) && IsWindowVisible(hwnd).as_bool() && !is_ghosted(hwnd)
+    }
+}
+
+fn is_taskbar_class(class: &[u16]) -> bool {
+    // SAFETY: Both constants are valid, NUL-terminated static strings.
+    unsafe { class == PRIMARY.as_wide() || class == SECONDARY.as_wide() }
 }
 
 fn hidden_root(hwnd: HWND, bars: &[HWND]) -> Option<HWND> {
@@ -522,6 +543,77 @@ mod tests {
         assert!(!file.exists());
         assert!(!take_over_taskbars(&[], &file));
         assert!(!file.exists());
+    }
+
+    #[test]
+    fn only_a_taskbar_window_can_be_exposed() {
+        let wide = |text: &str| text.encode_utf16().collect::<Vec<_>>();
+        assert!(is_taskbar_class(&wide("Shell_TrayWnd")));
+        assert!(is_taskbar_class(&wide("Shell_SecondaryTrayWnd")));
+        for other in [
+            "",
+            "Shell_TrayWn",
+            "Shell_TrayWnd2",
+            "shell_traywnd",
+            "Progman",
+        ] {
+            assert!(!is_taskbar_class(&wide(other)), "{other}");
+        }
+        // A gone window, and any window of another class, never is.
+        assert!(!is_exposed(HWND::default()));
+    }
+
+    #[test]
+    fn a_shown_taskbar_is_exposed_until_it_is_ghosted() -> windows::core::Result<()> {
+        use windows::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DefWindowProcW, DestroyWindow, RegisterClassW, SW_SHOWNA, ShowWindow,
+            WNDCLASSW, WS_POPUP,
+        };
+        unsafe extern "system" fn procedure(
+            hwnd: HWND,
+            message: u32,
+            wparam: WPARAM,
+            lparam: LPARAM,
+        ) -> windows::Win32::Foundation::LRESULT {
+            // SAFETY: Default handling for this test-owned window.
+            unsafe { DefWindowProcW(hwnd, message, wparam, lparam) }
+        }
+        // A 1-pixel window of the secondary taskbar's class, off screen and
+        // never activated: Explorer's real taskbars are not touched.
+        unsafe {
+            RegisterClassW(&WNDCLASSW {
+                lpfnWndProc: Some(procedure),
+                lpszClassName: SECONDARY,
+                ..Default::default()
+            });
+            let bar = CreateWindowExW(
+                Default::default(),
+                SECONDARY,
+                w!(""),
+                WS_POPUP,
+                -32000,
+                -32000,
+                1,
+                1,
+                None,
+                None,
+                None,
+                None,
+            )?;
+            let hidden_window = is_exposed(bar);
+            let _ = ShowWindow(bar, SW_SHOWNA);
+            let shown = is_exposed(bar);
+            let ghosted = set_ghost(bar, true) && !is_exposed(bar);
+            // Explorer drawing it again, as after a cold start (#230).
+            SetLayeredWindowAttributes(bar, COLORREF(0), 255, LWA_ALPHA)?;
+            let drawn_again = is_exposed(bar);
+            let _ = DestroyWindow(bar);
+            assert!(!hidden_window, "an invisible taskbar shows nothing");
+            assert!(shown);
+            assert!(ghosted);
+            assert!(drawn_again);
+        }
+        Ok(())
     }
 
     #[test]

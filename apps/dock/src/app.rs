@@ -819,6 +819,8 @@ pub(crate) struct App {
     taskbar_worker: Option<thread::JoinHandle<()>>,
     taskbar_retry: bool,
     taskbar_attempts: u8,
+    /// When a taskbar showing on screen last made the dock hide it again.
+    taskbar_repaired: Option<Instant>,
     fullscreen: bool,
     smart_hidden: bool,
     /// Until when a hidden dock stays out to show an app asking for

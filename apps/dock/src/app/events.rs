@@ -88,6 +88,11 @@ pub(super) unsafe extern "system" fn on_win_event(
         // its thumbnail and skipped the genie on its next minimize.
         with_app("restaurar", App::sync);
     } else if event == EVENT_SYSTEM_FOREGROUND {
+        if taskbar::is_exposed(hwnd) {
+            // Windows gives the taskbar the focus at sign-in, which raises an
+            // auto-hidden one: the dock had not hidden it (issue #230).
+            with_app("barra de Windows visible", App::repair_taskbar);
+        }
         launcher::follow_panel(hwnd);
         launcher::hidden_icons_lost_focus();
         if tracker::is_task_switcher(hwnd) {
@@ -107,6 +112,10 @@ pub(super) unsafe extern "system" fn on_win_event(
             launcher::follow_panel(hwnd);
             launcher::hide_hidden_icons_tooltip(hwnd);
             taskbar::hide_ghost_popup(hwnd);
+            // An auto-hidden taskbar sliding in under the pointer (#230).
+            if taskbar::is_exposed(hwnd) && !app_busy() {
+                with_app("barra de Windows visible", App::repair_taskbar);
+            }
             if app_busy() {
                 // Delivered during one of the app's own calls: keep the move
                 // for the timer's flush rather than drop it.

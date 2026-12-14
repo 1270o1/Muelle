@@ -74,6 +74,7 @@ impl Fixture {
             taskbar_worker: None,
             taskbar_retry: false,
             taskbar_attempts: 0,
+            taskbar_repaired: None,
             fullscreen: false,
             smart_hidden: false,
             peek_until: None,
@@ -529,6 +530,42 @@ fn native_hiding_clears_overlap_when_automatic_hiding_takes_precedence() -> Resu
         app.slide.target, 0.0,
         "smart-only mode shows an unobstructed desktop"
     );
+    Ok(())
+}
+
+#[test]
+#[ignore = "Hidden test-owned Dock; without its guard the worker never touches the taskbar"]
+fn native_a_taskbar_showing_again_is_hidden_once_per_retry_delay() -> Result<()> {
+    let _queue = queue()?;
+    let mut fixture = Fixture::new()?;
+    let app = &mut fixture.app;
+    let join = |app: &mut App| {
+        let finished = app.taskbar_worker.take().map(std::thread::JoinHandle::join);
+        assert!(
+            !matches!(finished, Some(Err(_))),
+            "the taskbar worker panicked"
+        );
+    };
+    // Retries exhausted, as after a slow sign-in (#230).
+    app.taskbar_attempts = super::super::TASKBAR_MAX_ATTEMPTS;
+    app.repair_taskbar()?;
+    assert!(
+        app.taskbar_worker.is_some(),
+        "a taskbar showing asks again at once"
+    );
+    assert_eq!(app.taskbar_attempts, 1, "with a new set of retries");
+    join(app);
+    // The moves of one slide make no further requests.
+    app.repair_taskbar()?;
+    assert!(app.taskbar_worker.is_none());
+    let delay = std::time::Duration::from_millis(super::super::TASKBAR_DELAY_MS.into());
+    app.taskbar_repaired = app.taskbar_repaired.and_then(|at| at.checked_sub(delay));
+    app.repair_taskbar()?;
+    assert!(
+        app.taskbar_worker.is_some(),
+        "after the retry delay it asks again"
+    );
+    join(app);
     Ok(())
 }
 

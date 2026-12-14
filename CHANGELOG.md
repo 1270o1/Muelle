@@ -23,6 +23,10 @@ copia la sección de la versión que se publica a la release de GitHub.
 - The weather card can be drawn on the Dock's glass, like the clock card,
   instead of its blue sky: Settings → Dock → Weather → Style (#201). The
   weather settings show the card as it will look, on your wallpaper.
+- The Windows taskbar no longer stays on screen beside the Dock after a cold
+  start, which happened now and then on slower Windows 10 sign-ins until
+  Muelle was restarted (#230). As soon as it shows, by taking the focus or
+  sliding in, the Dock hides it again, with no timers or polling.
 
 ### Español
 
@@ -41,6 +45,11 @@ copia la sección de la versión que se publica a la release de GitHub.
   reloj, en vez de su cielo azul: Ajustes → Dock → Clima → Estilo (#201). Los
   ajustes del clima muestran la tarjeta tal como se verá, sobre tu fondo de
   pantalla.
+- La barra de tareas de Windows ya no se queda a la vista junto al Dock tras un
+  arranque en frío, lo que pasaba de vez en cuando en inicios de sesión lentos
+  de Windows 10 hasta reiniciar Muelle (#230). En cuanto aparece, porque toma
+  el foco o se desliza, el Dock la vuelve a ocultar, sin temporizadores ni
+  sondeos.
 
 ## [0.1.39]
 
