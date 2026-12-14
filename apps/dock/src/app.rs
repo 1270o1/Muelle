@@ -330,9 +330,7 @@ const CMD_EMPTY_BIN: u32 = 5;
 const CMD_QUIT_DOCK: u32 = 6;
 const CMD_TOGGLE_HIDING: u32 = 7;
 const CMD_RUN_AS_ADMIN: u32 = 11;
-const CMD_SHOW_DESKTOP: u32 = 12;
 const CMD_TASK_MANAGER: u32 = 13;
-const CMD_TASKBAR_SETTINGS: u32 = 14;
 const CMD_WINDOWS_SETTINGS: u32 = 20;
 const CMD_UNGROUP: u32 = 15;
 const CMD_REMOVE_FOLDER: u32 = 16;
@@ -523,7 +521,6 @@ pub(crate) enum Outside {
         target: jumplist::Target,
         program: String,
     },
-    ShowDesktop,
     /// The menu under the menu bar's circle.
     SystemMenu(system_menu::Request),
 }

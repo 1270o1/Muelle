@@ -59,6 +59,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 - The menu bar clock shows seconds when Windows shows them in the taskbar
   clock (Settings → Time & language → Date & time, or Taskbar behaviors on
   older Windows 11).
+- The empty Dock context menu no longer includes Show Desktop or Taskbar
+  settings.
 
 ### Español
 
@@ -138,6 +140,8 @@ copia la sección de la versión que se publica a la release de GitHub.
   muestra en el reloj de la barra de tareas (Configuración → Hora e idioma →
   Fecha y hora, o Comportamientos de la barra de tareas en versiones
   anteriores de Windows 11).
+- El menú del Dock en un espacio vacío ya no incluye «Mostrar escritorio» ni
+  la configuración de la barra de tareas.
 
 ## [0.1.38]
 

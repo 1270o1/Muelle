@@ -22,9 +22,9 @@ use super::{
     CMD_FOLDER_VIEW_FAN, CMD_FOLDER_VIEW_GRID, CMD_FOLDER_VIEW_LIST, CMD_FORGET_RECENT,
     CMD_HIDE_FIXED, CMD_ICON_COLOR, CMD_JUMP, CMD_OPEN, CMD_PINNED_FOLDER_REMOVE, CMD_QUIT_APP,
     CMD_QUIT_DOCK, CMD_REMOVE_FOLDER, CMD_REMOVE_SEPARATOR, CMD_REVEAL, CMD_RUN_AS_ADMIN,
-    CMD_SETTINGS, CMD_SHOW_DESKTOP, CMD_TASK_MANAGER, CMD_TASKBAR_SETTINGS, CMD_TOGGLE_HIDING,
-    CMD_TOGGLE_PIN, CMD_UNGROUP, CMD_WINDOW, CMD_WINDOWS_SETTINGS, MAIN_WINDOW, MENU_TITLE_CHARS,
-    MENU_WINDOWS, MenuRequest, MenuTarget, Outside, Role, Stage,
+    CMD_SETTINGS, CMD_TASK_MANAGER, CMD_TOGGLE_HIDING, CMD_TOGGLE_PIN, CMD_UNGROUP, CMD_WINDOW,
+    CMD_WINDOWS_SETTINGS, MAIN_WINDOW, MENU_TITLE_CHARS, MENU_WINDOWS, MenuRequest, MenuTarget,
+    Outside, Role, Stage,
     events::menu_bar_refresh,
     icon_tiles,
     lifecycle::{main_window, request_quit},
@@ -63,7 +63,6 @@ pub(super) fn run_outside(outside: Outside) {
         Outside::EmptyBin => submit(ShellAction::EmptyBin),
         Outside::QuitDock => request_quit(),
         Outside::OpenAsAdmin(id) => submit(ShellAction::OpenAsAdmin { id }),
-        Outside::ShowDesktop => launcher::show_desktop(),
         Outside::UnpinFromTaskbar(id) => submit(ShellAction::Unpin { id }),
         Outside::OpenJump { target, program } => submit(ShellAction::OpenJump { target, program }),
         Outside::OpenSettings { page, point } => submit(ShellAction::Settings {
@@ -453,10 +452,8 @@ impl App {
                 };
                 let items = vec![
                     MenuItem::action(CMD_TOGGLE_HIDING, hiding),
-                    MenuItem::action(CMD_SHOW_DESKTOP, text().show_desktop),
                     MenuItem::Separator,
                     MenuItem::action(CMD_TASK_MANAGER, text().task_manager),
-                    MenuItem::action(CMD_TASKBAR_SETTINGS, text().taskbar_settings),
                     MenuItem::action(CMD_WINDOWS_SETTINGS, text().windows_settings),
                     MenuItem::Separator,
                     MenuItem::action(CMD_ADD_FOLDER, text().add_folder_to_dock),
@@ -716,9 +713,7 @@ impl App {
             return match command {
                 CMD_QUIT_DOCK => Ok(Some(Outside::QuitDock)),
                 CMD_TOGGLE_HIDING => self.toggle_hiding().map(|()| None),
-                CMD_SHOW_DESKTOP => Ok(Some(Outside::ShowDesktop)),
                 CMD_TASK_MANAGER => Ok(Some(Outside::Open("taskmgr.exe".into()))),
-                CMD_TASKBAR_SETTINGS => Ok(Some(Outside::Open("ms-settings:taskbar".into()))),
                 CMD_WINDOWS_SETTINGS => Ok(Some(Outside::Open("ms-settings:".into()))),
                 CMD_ADD_FOLDER => Ok(Some(Outside::PickPinnedFolder)),
                 CMD_SETTINGS => Ok(Some(Outside::OpenSettings {
