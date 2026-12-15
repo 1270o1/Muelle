@@ -31,6 +31,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   Docks on the other displays hide as the main one does and come out at their edge.
   They stayed out and covered the windows under them, which could not be
   reached (#235).
+- Quitting or uninstalling Muelle gives the Windows taskbar back as you had
+  it. If the Dock had to hide it again while running, its own auto-hide could
+  be kept as yours, and the taskbar stayed set to hide on its own after Muelle
+  was gone.
 
 ### Español
 
@@ -58,6 +62,10 @@ copia la sección de la versión que se publica a la release de GitHub.
   inteligente, los Docks de las otras pantallas se ocultan como el principal y salen en su
   borde. Se quedaban a la vista y tapaban las ventanas de debajo, que no se
   podían usar (#235).
+- Al salir de Muelle o desinstalarlo, la barra de tareas de Windows vuelve
+  como la tenías. Si el Dock tenía que volver a ocultarla mientras funcionaba,
+  su propia ocultación automática podía guardarse como la tuya, y la barra
+  seguía ocultándose sola cuando Muelle ya no estaba.
 
 ## [0.1.39]
 
