@@ -58,6 +58,13 @@ impl App {
         }
         // Reuse the reader once for this actual system event, not each frame.
         self.weather_network()?;
+        if self.config.weather_location_mode == WeatherLocationMode::Auto
+            && self.config.weather_coordinates().is_none()
+            && !self.weather.location_pending
+        {
+            self.weather.location_attempted = false;
+            self.start_weather_location();
+        }
         self.sync_weather();
         Ok(())
     }

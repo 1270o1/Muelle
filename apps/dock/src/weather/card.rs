@@ -431,11 +431,15 @@ fn paint_weather(
         )?;
     } else {
         let u = height / 48.0;
+        let side = height * 1.22;
+        let icon_left = width - side * 0.82;
+        let has_degrees = model.degrees != "—";
+        let (text_width, show_degrees) =
+            horizontal_text_width(width, height, key.placement.compact, has_degrees);
         let degrees_x = (width - 104.0 * u).max(10.0 * u);
         // Compact along the bottom (#198): the same degrees and sky, without
         // the place and the conditions before them.
-        if !key.placement.compact {
-            let text_width = (degrees_x - 18.0 * u).max(1.0);
+        if let Some(text_width) = text_width {
             label(
                 gfx,
                 root,
@@ -453,29 +457,53 @@ fn paint_weather(
                 0.82,
             )?;
         }
-        let font = match model.degrees.chars().count() {
-            5.. => 23.0,
-            4 => 29.0,
-            _ => 36.0,
-        };
-        let degrees = gfx.text_brush_fitted(&model.degrees, u, font, false, ink, 63.0 * u)?;
-        let y = ((height - degrees.height) / 2.0).max(0.0);
-        label(gfx, root, degrees, degrees_x, y, 1.0)?;
+        if show_degrees {
+            let font = match model.degrees.chars().count() {
+                5.. => 23.0,
+                4 => 29.0,
+                _ => 36.0,
+            };
+            let degrees = gfx.text_brush_fitted(&model.degrees, u, font, false, ink, 63.0 * u)?;
+            let y = ((height - degrees.height) / 2.0).max(0.0);
+            label(gfx, root, degrees, degrees_x, y, 1.0)?;
+        }
         // Art can bleed into the rounded right edge, as in the reference.
         // It is clipped by the tile, never by the neighboring app's bounds.
-        let side = height * 1.22;
         let icon = gfx.weather_icon(model.glyph, side / 40.0)?;
         add(
             gfx,
             root,
             &icon,
-            width - side * 0.82,
+            icon_left,
             (height - side) * 0.5,
             side,
             side,
         )?;
     }
     Ok(())
+}
+
+/// Computes the text column width and whether to paint the large degrees column
+/// on a horizontal weather card. When no temperature is available (`—`) in full
+/// mode, omitting the placeholder dash gives setup/loading labels room to read
+/// cleanly without truncating.
+fn horizontal_text_width(
+    width: f32,
+    height: f32,
+    compact: bool,
+    has_degrees: bool,
+) -> (Option<f32>, bool) {
+    if compact {
+        return (None, true);
+    }
+    let u = height / 48.0;
+    if has_degrees {
+        let degrees_x = (width - 104.0 * u).max(10.0 * u);
+        (Some((degrees_x - 18.0 * u).max(1.0)), true)
+    } else {
+        let icon_left = width - height * 1.22 * 0.82;
+        (Some((icon_left - 18.0 * u).max(1.0)), false)
+    }
 }
 
 fn create(r: RECT) -> Result<HWND> {
@@ -896,5 +924,21 @@ mod tests {
             ..base
         };
         assert!(!base.same_surface(glass));
+    }
+
+    #[test]
+    fn empty_full_weather_card_omits_placeholder_dash_and_widens_text_column() {
+        let (with_temp, show_with_temp) = horizontal_text_width(192.0, 48.0, false, true);
+        let (without_temp, show_without_temp) = horizontal_text_width(192.0, 48.0, false, false);
+        assert!(show_with_temp);
+        assert!(!show_without_temp);
+        assert!(without_temp > with_temp);
+        assert!(without_temp.is_some_and(|w| w > 120.0));
+
+        // Compact cards keep the placeholder dash since they have no text column.
+        assert_eq!(
+            horizontal_text_width(115.0, 48.0, true, false),
+            (None, true)
+        );
     }
 }

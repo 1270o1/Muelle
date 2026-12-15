@@ -1011,6 +1011,7 @@ pub(super) unsafe extern "system" fn wndproc(
         }
         WM_TIMER if w.0 == MASCOT_TIMER => with_app("mascota", App::mascot_tick),
         super::weather::READY => with_app("datos del clima", App::weather_ready),
+        super::weather::LOCATED => with_app("ubicación del clima", App::weather_located),
         super::weather::NETWORK => with_app("red del clima", App::weather_network),
         super::weather::POPUP_EVENT => with_app_then("popup del clima", |app| {
             app.weather_popup_event(HWND(w.0 as *mut _), l.0)
