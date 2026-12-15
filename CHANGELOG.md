@@ -8,6 +8,8 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ## [Unreleased]
 
+## [0.1.40]
+
 ### English
 
 - A new install starts with Spotlight only. Updating keeps your chosen style;
@@ -24,6 +26,12 @@ copia la sección de la versión que se publica a la release de GitHub.
 - The weather card can be drawn on the Dock's glass, like the clock card,
   instead of its blue sky: Settings → Dock → Weather → Style (#201). The
   weather settings show the card as it will look, on your wallpaper.
+- Weather can use Windows location automatically or a city you choose. The
+  detected city appears in Settings, the Dock and the forecast.
+- With "All displays" selected, the Dock appears on each display. Secondary
+  Docks now hide around full-screen apps and reveal from their own screen edge.
+- A small target in the bottom-right corner shows the desktop while Muelle hides
+  the Windows taskbar (#211).
 - The Windows taskbar no longer stays on screen beside the Dock after a cold
   start, which happened now and then on slower Windows 10 sign-ins until
   Muelle was restarted (#230). As soon as it shows, by taking the focus or
@@ -55,6 +63,13 @@ copia la sección de la versión que se publica a la release de GitHub.
   reloj, en vez de su cielo azul: Ajustes → Dock → Clima → Estilo (#201). Los
   ajustes del clima muestran la tarjeta tal como se verá, sobre tu fondo de
   pantalla.
+- El clima puede usar automáticamente la ubicación de Windows o una ciudad
+  elegida. La ciudad detectada aparece en Ajustes, el Dock y el pronóstico.
+- Al elegir «Todas las pantallas», el Dock aparece en cada monitor. Los docks
+  secundarios ahora se ocultan ante aplicaciones a pantalla completa y vuelven
+  a aparecer desde el borde de su propia pantalla.
+- Una pequeña zona en la esquina inferior derecha muestra el escritorio cuando
+  Muelle oculta la barra de tareas de Windows (#211).
 - La barra de tareas de Windows ya no se queda a la vista junto al Dock tras un
   arranque en frío, lo que pasaba de vez en cuando en inicios de sesión lentos
   de Windows 10 hasta reiniciar Muelle (#230). En cuanto aparece, porque toma
