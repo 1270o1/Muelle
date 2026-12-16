@@ -234,7 +234,7 @@ impl App {
             bin_full: self.bin_full,
             auto_hide: self.config.auto_hide,
             smart_hide: self.config.smart_hide,
-            icon_size: self.config.icon_size,
+            icon_size: self.config.effective_icon_size(),
             density: self.config.dock_density,
             max_scale: self.config.max_scale(),
             indicators: self.config.show_indicators,
