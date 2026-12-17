@@ -40,9 +40,7 @@
   --caption: 16px;
   --pad: 7px;
   --gap: 6px;
-  height: calc(
-    var(--icon) + var(--caption) + var(--pad) * 2 + 0.75rem * var(--dock-scale)
-  );
+  height: calc(var(--icon) + var(--caption) + var(--pad) * 2 + 0.75rem * var(--dock-scale));
   padding-top: calc(0.5rem * var(--dock-scale));
   /* Only the Dock itself takes the pointer; the page stays usable beside it. */
   pointer-events: none;
@@ -62,6 +60,32 @@
     opacity 0.3s ease;
 }
 
+.site-dock-video {
+  position: absolute;
+  inset: calc(-32px * var(--dock-scale)) calc(-102px * var(--dock-scale)) calc(-120px * var(--dock-scale));
+  border-radius: calc(64px * var(--dock-scale));
+  z-index: -2;
+  overflow: hidden;
+  background: var(--site-dock-glass-tint);
+  filter: blur(1px);
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    visibility 0.18s ease;
+}
+
+.site-dock-bar.has-scrolled .site-dock-video {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.site-dock-video video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.05);
+}
+
 /* Auto-hide: the Dock slides up under the screen edge, as macOS hides it. */
 .site-dock-bar.is-hidden .site-dock {
   transform: translateY(calc(-100% - 1rem));
@@ -79,23 +103,19 @@
   border-radius: inherit;
   box-shadow:
     0 0 0 0.5px rgb(0 0 0 / 0.14),
-    0 calc(12px * var(--dock-scale)) calc(32px * var(--dock-scale))
-      calc(-10px * var(--dock-scale)) rgb(0 0 0 / 0.38),
-    0 calc(2px * var(--dock-scale)) calc(6px * var(--dock-scale))
-      calc(-2px * var(--dock-scale)) rgb(0 0 0 / 0.16);
+    0 calc(12px * var(--dock-scale)) calc(32px * var(--dock-scale)) calc(-10px * var(--dock-scale)) rgb(0 0 0 / 0.38),
+    0 calc(2px * var(--dock-scale)) calc(6px * var(--dock-scale)) calc(-2px * var(--dock-scale)) rgb(0 0 0 / 0.16);
 }
 
-.site-dock-glass > span {
+.site-dock-glass>span {
   position: absolute;
   inset: 0;
   border-radius: inherit;
 }
 
 .site-dock-frost {
-  -webkit-backdrop-filter: blur(calc(var(--site-dock-glass-blur) * var(--dock-scale)))
-    saturate(180%);
-  backdrop-filter: blur(calc(var(--site-dock-glass-blur) * var(--dock-scale)))
-    saturate(180%);
+  -webkit-backdrop-filter: blur(calc(var(--site-dock-glass-blur) * var(--dock-scale))) saturate(180%);
+  backdrop-filter: blur(calc(var(--site-dock-glass-blur) * var(--dock-scale))) saturate(180%);
 }
 
 /* Bends the frosted page at the rim (Chromium). Elsewhere the declaration is
@@ -113,6 +133,7 @@
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+
   .site-dock-tint,
   .dock {
     background: color-mix(in srgb, var(--color-card) 92%, transparent);
@@ -143,7 +164,7 @@
   display: block;
 }
 
-.site-dock-icon > img {
+.site-dock-icon>img {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25));
@@ -187,8 +208,7 @@
   flex: none;
   width: calc(1px * var(--dock-scale));
   height: calc(var(--icon) - 10px * var(--dock-scale));
-  margin: calc(5px * var(--dock-scale))
-    calc(var(--gap) + 4px * var(--dock-scale)) 0;
+  margin: calc(5px * var(--dock-scale)) calc(var(--gap) + 4px * var(--dock-scale)) 0;
   border-radius: 1px;
   background: color-mix(in srgb, var(--color-fg) 22%, transparent);
 }
@@ -201,8 +221,7 @@
   translate: -50% 0;
   color: color-mix(in srgb, var(--color-fg) 68%, transparent);
   font:
-    500 calc(10px * var(--dock-scale)) / calc(13px * var(--dock-scale))
-    var(--font-sans);
+    500 calc(10px * var(--dock-scale)) / calc(13px * var(--dock-scale)) var(--font-sans);
   letter-spacing: -0.01em;
   white-space: nowrap;
   /* Legible where a magnified icon carries it past the glass. */
@@ -239,8 +258,7 @@
     0 0 0 1px rgb(255 255 255 / 0.5);
   color: #fff;
   font:
-    700 calc(10.5px * var(--dock-scale)) / calc(18px * var(--dock-scale))
-    var(--font-sans);
+    700 calc(10.5px * var(--dock-scale)) / calc(18px * var(--dock-scale)) var(--font-sans);
   text-align: center;
 }
 
@@ -286,17 +304,49 @@
   height: 72%;
 }
 
-.tint-orange { background: linear-gradient(160deg, #ffc46b, #f97c03); }
-.tint-pink { background: linear-gradient(160deg, #ffa2c8, #c25cf0); }
-.tint-teal { background: linear-gradient(160deg, #74ead9, #0e9f9e); }
-.tint-indigo { background: linear-gradient(160deg, #aaa8ff, #5e5ce6); }
-.tint-green { background: linear-gradient(160deg, #80e792, #2aa848); }
-.tint-night { background: linear-gradient(160deg, #3d434b, #0d1117); }
-.tint-blue { background: linear-gradient(160deg, #80cbff, #1d78f0); }
-.tint-launchpad { background: linear-gradient(160deg, #3b4049, #14171b); }
-.tint-violet { background: linear-gradient(160deg, #cdaaff, #7a4bff); }
-.tint-slate { background: linear-gradient(160deg, #a5b6c9, #4f6078); }
-.tint-red { background: linear-gradient(160deg, #ff9d8c, #e2434a); }
+.tint-orange {
+  background: linear-gradient(160deg, #ffc46b, #f97c03);
+}
+
+.tint-pink {
+  background: linear-gradient(160deg, #ffa2c8, #c25cf0);
+}
+
+.tint-teal {
+  background: linear-gradient(160deg, #74ead9, #0e9f9e);
+}
+
+.tint-indigo {
+  background: linear-gradient(160deg, #aaa8ff, #5e5ce6);
+}
+
+.tint-green {
+  background: linear-gradient(160deg, #80e792, #2aa848);
+}
+
+.tint-night {
+  background: linear-gradient(160deg, #3d434b, #0d1117);
+}
+
+.tint-blue {
+  background: linear-gradient(160deg, #80cbff, #1d78f0);
+}
+
+.tint-launchpad {
+  background: linear-gradient(160deg, #3b4049, #14171b);
+}
+
+.tint-violet {
+  background: linear-gradient(160deg, #cdaaff, #7a4bff);
+}
+
+.tint-slate {
+  background: linear-gradient(160deg, #a5b6c9, #4f6078);
+}
+
+.tint-red {
+  background: linear-gradient(160deg, #ff9d8c, #e2434a);
+}
 
 /* System Settings' grey, with a dark gear. */
 .tint-graphite {
@@ -357,23 +407,36 @@ html:has(.launchpad[open]) {
 }
 
 @keyframes launchpad-fade {
-  from { opacity: 0; }
+  from {
+    opacity: 0;
+  }
 }
 
 @keyframes launchpad-fade-out {
-  to { opacity: 0; }
+  to {
+    opacity: 0;
+  }
 }
 
 @keyframes launchpad-zoom {
-  from { opacity: 0; transform: scale(1.12); }
+  from {
+    opacity: 0;
+    transform: scale(1.12);
+  }
 }
 
 @keyframes launchpad-zoom-out {
-  to { opacity: 0; transform: scale(1.08); }
+  to {
+    opacity: 0;
+    transform: scale(1.08);
+  }
 }
 
 @keyframes launchpad-icon {
-  from { opacity: 0; transform: translateY(10px) scale(0.86); }
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.86);
+  }
 }
 
 .launchpad-search {
@@ -428,7 +491,7 @@ html:has(.launchpad[open]) {
   list-style: none;
 }
 
-.launchpad[open] .launchpad-grid > li {
+.launchpad[open] .launchpad-grid>li {
   animation: launchpad-icon 0.46s cubic-bezier(0.32, 0.72, 0, 1) both;
   animation-delay: calc(60ms + var(--i, 0) * 16ms);
 }
@@ -452,7 +515,7 @@ html:has(.launchpad[open]) {
   transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.launchpad-icon > img {
+.launchpad-icon>img {
   width: 100%;
   height: 100%;
   filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.3));
@@ -506,7 +569,10 @@ html:has(.launchpad[open]) {
 }
 
 @keyframes dock-menu-in {
-  from { opacity: 0; scale: 0.95; }
+  from {
+    opacity: 0;
+    scale: 0.95;
+  }
 }
 
 .dock-menu [role="menuitem"] {
@@ -582,6 +648,7 @@ html:has(.launchpad[open]) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .site-dock,
   .site-dock-bar.is-hidden .site-dock,
   .site-dock-dot,
@@ -590,7 +657,7 @@ html:has(.launchpad[open]) {
   }
 
   .launchpad[open] .launchpad-body,
-  .launchpad[open] .launchpad-grid > li,
+  .launchpad[open] .launchpad-grid>li,
   .launchpad.is-closing .launchpad-body,
   .launchpad.is-closing::backdrop,
   .dock-menu {

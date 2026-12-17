@@ -50,6 +50,15 @@ const lensY = lensMap("y", (level) => `#00${level}00`, 0.32);
   </svg>
 
   <nav class="site-dock" aria-label="Main navigation" data-site-dock>
+    <span
+      class="site-dock-video mask-r-from-40% mask-l-from-60% mask-b-from-30% mask-b-to-90%"
+      aria-hidden="true"
+    >
+      <video data-site-dock-video muted loop playsinline preload="none">
+        <source src="/site-dock-bg.mp4" type="video/mp4" />
+      </video>
+    </span>
+
     <span class="site-dock-glass" aria-hidden="true">
       <span class="site-dock-frost"></span>
       <span class="site-dock-lens"></span>
@@ -195,6 +204,33 @@ const lensY = lensMap("y", (level) => `#00${level}00`, 0.32);
 <script>
   import { initDownloadCounts } from "@/scripts/downloads";
   import { initSiteDock } from "@/scripts/site-dock";
+
+  const dockVideo = document.querySelector<HTMLVideoElement>("[data-site-dock-video]");
+  if (dockVideo) {
+    const dockBar = dockVideo.closest<HTMLElement>("[data-site-dock-bar]");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updateDockVideo = () => {
+      const atTop = window.scrollY <= 0;
+      dockBar?.classList.toggle("has-scrolled", !atTop);
+
+      if (reducedMotion.matches || !atTop) {
+        dockVideo.pause();
+        return;
+      }
+
+      if (!dockVideo.paused) return;
+
+      void dockVideo.play().catch((error: unknown) => {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          console.error("Could not play the site dock background video.", error);
+        }
+      });
+    };
+
+    reducedMotion.addEventListener("change", updateDockVideo);
+    window.addEventListener("scroll", updateDockVideo, { passive: true });
+    updateDockVideo();
+  }
 
   initDownloadCounts();
   initSiteDock();
