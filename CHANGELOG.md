@@ -8,6 +8,20 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ## [Unreleased]
 
+### English
+
+- Minimizing a window with the genie effect flashes the desktop far less
+  often before the animation starts, most of all on 120 and 144 Hz displays:
+  the window that stands in for it is now ready before the minimize, so it
+  shows in about a third of the time it took.
+
+### Español
+
+- Al minimizar una ventana con el efecto genio, el escritorio parpadea mucho
+  menos antes de que empiece la animación, sobre todo en pantallas de 120 y
+  144 Hz: la ventana que la sustituye ya está lista antes de minimizar, así
+  que aparece en un tercio del tiempo que tardaba.
+
 ## [0.1.41]
 
 ### English

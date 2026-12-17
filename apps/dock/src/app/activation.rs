@@ -388,7 +388,12 @@ impl App {
     /// changes (issue #253).
     pub(super) fn calm_windows(&mut self) {
         if !self.config.genie || !animations_enabled() {
+            crate::flight::release_stand_in();
             return;
+        }
+        // The stand-in must show within a refresh of the minimize (#249).
+        if let Some(stage) = &self.stage {
+            crate::flight::prepare_stand_in(stage.key.screen);
         }
         let windows = &self.windows;
         self.calmed
