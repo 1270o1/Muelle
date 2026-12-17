@@ -1334,6 +1334,9 @@ test("language uses one dropdown and changing it preserves other preferences", a
       const root = view.render();
       assert.equal(root.props.lang, other);
       assert.equal(root.props.dir, other === "ar" ? "rtl" : "ltr");
+      const traffic = root.props.children.find((child) => child?.props?.className === "traffic");
+      assert.ok(traffic, "window controls stay outside the RTL sidebar");
+      assert.ok(traffic.props.children.length === 3, "close, minimize and zoom remain available");
       // Return through the current locale's control, not a stale label.
       view.change(texts[other].language, language);
       view.fire(32); await settle();

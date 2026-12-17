@@ -72,6 +72,7 @@ input:focus-visible {
 }
 
 .window {
+  position: relative;
   display: grid;
   grid-template-columns: 200px 1fr;
   /* One row exactly as tall as the window, so the content scrolls inside it
@@ -88,7 +89,7 @@ input:focus-visible {
   min-height: 0;
   background: var(--sidebar);
   border-inline-end: 1px solid var(--line);
-  padding: 14px 10px;
+  padding: 46px 10px 14px;
 }
 
 .sidebar nav {
@@ -155,6 +156,10 @@ input:focus-visible {
 }
 
 .traffic {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  z-index: 20;
   flex-shrink: 0;
   display: flex;
   gap: 8px;
