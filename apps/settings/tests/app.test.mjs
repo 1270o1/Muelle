@@ -1869,3 +1869,13 @@ test("enclosed tile icon scale shows only for squircle styles outside compact sp
     assert.equal(resetButton().props.disabled, true);
   } finally { cleanup(); }
 });
+
+test("segmented radios and outer window clip prevent focus-scrolling the sidebar out of view", () => {
+  const css = readFileSync(path.join(source, "styles.css"), "utf8");
+  assert.match(css, /html,\s*body,\s*#root\s*\{[^}]*overflow:\s*clip;/s);
+  assert.match(css, /\.window\s*\{[^}]*overflow:\s*clip;/s);
+  assert.match(css, /\.content\s*\{[^}]*overflow:\s*clip;/s);
+  assert.match(css, /\.content-body\s*\{[^}]*position:\s*relative;/s);
+  assert.match(css, /\.segment\s*\{[^}]*position:\s*relative;/s);
+  assert.match(css, /\.sr-only,\s*\.visual-choice input\s*\{[^}]*top:\s*0;[^}]*inset-inline-start:\s*0;/s);
+});
