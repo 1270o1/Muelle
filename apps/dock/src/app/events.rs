@@ -941,6 +941,9 @@ pub(super) unsafe extern "system" fn wndproc(
                 app.weather_environment_changed(matches!(msg, WM_DISPLAYCHANGE | WM_DPICHANGED));
                 Ok(())
             });
+            // Animation effects can be toggled while the dock idles: re-apply the setting now
+            // instead of waiting for a frame that may never come.
+            with_app("brillo del dock", |app| app.sync_dock_shimmer());
             if matches!(msg, WM_DISPLAYCHANGE | WM_DPICHANGED) {
                 DISPLAYS_CHANGED.store(true, Ordering::Relaxed);
                 with_app("pantalla de la mascota", |app| {

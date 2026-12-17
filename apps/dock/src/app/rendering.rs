@@ -9,6 +9,7 @@ use muelle_core::{
     layout::{ItemKind, Metrics, Rect, layout},
     magnify::{Magnified, Magnifier, magnify},
     roster::is_separator_id,
+    shimmer,
 };
 use muelle_shell::{
     appbar::Edge,
@@ -185,6 +186,18 @@ fn pointed_at(entries: &[Entry], state: &Magnified, stage: &Stage, cursor: f32) 
 }
 
 impl App {
+    /// Whether the dock is on screen: not hidden by a fullscreen app and not fully slid away.
+    /// The shimmer follows this from the frame and from the window-only transition paths.
+    pub(super) fn dock_on_screen(&self) -> bool {
+        match &self.stage {
+            Some(stage) => {
+                let slide = self.slide.value * stage.slide_distance;
+                !self.fullscreen && !shimmer::slid_away(slide, stage.layout.height)
+            }
+            None => false,
+        }
+    }
+
     /// List of items: apps, recents, Downloads, and recycle bin, separated into
     /// sections as in macOS. Optionally, pinned apps are also set apart from
     /// running ones (`Config::separate_pinned`).
@@ -762,6 +775,7 @@ impl App {
 
     pub(super) fn render(&mut self) -> Result<()> {
         self.sync_companion();
+        let on_screen = self.dock_on_screen();
         let Some(stage) = &mut self.stage else {
             self.sync_weather();
             return Ok(());
@@ -867,6 +881,7 @@ impl App {
             target,
             slide,
             snap: at_rest,
+            visible: on_screen,
         })?;
 
         let visible = !self.fullscreen;

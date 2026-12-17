@@ -780,6 +780,11 @@ impl App {
                 self.fullscreen = previous;
                 return Err(error);
             }
+            // Windows only moved here: stop or resume the dock shimmer now, since an idle dock
+            // may not draw another frame.
+            if let Some(stage) = &self.stage {
+                stage.scene.set_shimmer_visible(self.dock_on_screen())?;
+            }
         }
         if !fullscreen
             && (!bar_display_fullscreen || self.desktop_corner.is_none())
