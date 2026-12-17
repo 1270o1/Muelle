@@ -6,6 +6,27 @@ copies the section of the version being published into the GitHub release.
 Cada versión lista sus cambios en inglés y en español. El flujo de publicación
 copia la sección de la versión que se publica a la release de GitHub.
 
+## [Unreleased]
+
+### English
+
+- Minimizing a window with the genie effect no longer flashes the desktop on
+  most minimizes, also on 120 and 240 Hz displays: everything the window's
+  stand-in needs is now ready while the window is still at the front, so it
+  shows in under a third of the time it took in 0.1.42. An empty,
+  click-through window waits for it on the dock's display while the genie is
+  on, and steps aside while an app is full screen there.
+
+### Español
+
+- Al minimizar una ventana con el efecto genio, el escritorio ya no parpadea
+  en la mayoría de los casos, también en pantallas de 120 y 240 Hz: todo lo
+  que necesita la ventana que la sustituye está listo mientras la ventana
+  sigue al frente, así que aparece en menos de un tercio del tiempo que
+  tardaba en 0.1.42. Una ventana vacía, que no recibe clics, la espera en la
+  pantalla del dock mientras el genio está activado y se aparta cuando una app
+  está en pantalla completa allí.
+
 ## [0.1.42]
 
 ### English

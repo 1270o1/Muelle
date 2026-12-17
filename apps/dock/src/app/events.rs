@@ -35,8 +35,8 @@ use super::{
     HSHELL_WINDOWCREATED, HSHELL_WINDOWDESTROYED, LAST_FRONT, LEAVE_TIMER, MASCOT_TIMER,
     MENU_BAR_START, Outside, PBT_APMPOWERSTATUSCHANGE, PBT_APMRESUMEAUTOMATIC,
     PBT_POWERSETTINGCHANGE, PINS_CHANGED, PINS_DELAY_MS, PINS_TIMER, PREVIEW_TIMER,
-    REFRESH_DELAY_MS, REFRESH_TIMER, SHELL_HOOK, SPI_SETWORKAREA, SPRING_TIMER, START_FROM_KEY,
-    SWITCHER_TIMER, SYNC_DELAY_MS, SYNC_TIMER, TASKBAR_CREATED, TASKBAR_DELAY_MS,
+    REFRESH_DELAY_MS, REFRESH_TIMER, SHELL_HOOK, SPI_SETWORKAREA, SPRING_TIMER, STAND_IN_TIMER,
+    START_FROM_KEY, SWITCHER_TIMER, SYNC_DELAY_MS, SYNC_TIMER, TASKBAR_CREATED, TASKBAR_DELAY_MS,
     TASKBAR_PREFS_CHANGED, TASKBAR_TAKEN, TASKBAR_TIMER, TRIM_TIMER, UPDATE_TIMER, WELCOME_TIMER,
     WM_MOUSELEAVE, WM_POWERBROADCAST, app_busy,
     feedback::query_bin_in_background,
@@ -1016,6 +1016,13 @@ pub(super) unsafe extern "system" fn wndproc(
         }
         WM_TIMER if w.0 == FULLSCREEN_TIMER => {
             with_app("pantalla completa", App::update_fullscreen);
+        }
+        WM_TIMER if w.0 == STAND_IN_TIMER => {
+            // SAFETY: `hwnd` is this live window on its owning UI thread.
+            unsafe {
+                let _ = KillTimer(Some(hwnd), STAND_IN_TIMER);
+            }
+            with_app("genio", App::ready_stand_in);
         }
         WM_TIMER if w.0 == super::tint::TIMER => {
             // SAFETY: `hwnd` is this live window on its owning UI thread.

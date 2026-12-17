@@ -300,6 +300,12 @@ const WELCOME_TRIES: u8 = 10;
 /// The break reminder's minute, only while it is on.
 const BREAK_TIMER: usize = 18;
 const BREAK_CHECK_MS: u32 = 60_000;
+/// Readies the genie's stand-in for the window at the front once the focus
+/// settles (`flight::stand_in`). Not on the focus change itself: Windows
+/// hands the focus on inside a minimize, often before the dock hears of the
+/// minimize, and the window going down must keep its waiting thumbnail.
+const STAND_IN_TIMER: usize = 25;
+const STAND_IN_DELAY_MS: u32 = 100;
 const DRAG_POLL_MS: u32 = 16;
 
 /// Screen-edge strip that reveals a hidden dock, in physical pixels.

@@ -4,8 +4,8 @@ pub use panels::{Origin, Side, StartAnchor, follow_panel};
 
 use std::{
     sync::{
-        Mutex,
-        atomic::{AtomicBool, AtomicI64, AtomicIsize, Ordering},
+        Mutex, OnceLock,
+        atomic::{AtomicBool, AtomicI64, AtomicIsize, AtomicU64, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -18,7 +18,9 @@ use windows::{
         System::{
             Com::CoTaskMemFree,
             Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SEM_NOOPENFILEERRORBOX, SetErrorMode},
-            Threading::{OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION},
+            Threading::{
+                GetCurrentProcess, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+            },
         },
         UI::{
             HiDpi::GetDpiForWindow,
@@ -248,21 +250,52 @@ pub fn process_is_elevated(pid: u32) -> bool {
     }
 }
 
-/// Presses the given keys together and releases them.
-///
-/// Windows drops simulated input aimed at a program running as administrator
-/// (UIPI), so with one in front the Windows key did nothing. In that case the
-/// dock first takes the focus itself, which it may because the user just
-/// clicked it, and the keys then go to an ordinary process.
-fn tap(keys: &[VIRTUAL_KEY]) {
-    if foreground_is_elevated() {
-        // SAFETY: Looks up the dock's own window and focuses it.
+/// Whether Muelle itself runs elevated (cached once: process elevation never
+/// changes for the lifetime of the process). Fails closed to `false` so an
+/// unreadable token never skips the UIPI focus workaround.
+fn self_is_elevated() -> bool {
+    static ELEVATED: OnceLock<bool> = OnceLock::new();
+    *ELEVATED.get_or_init(|| {
+        // SAFETY: `GetCurrentProcess` returns a pseudo-handle that does not
+        // need closing; `token` is closed before returning.
         unsafe {
-            if let Ok(dock) = FindWindowW(crate::dock_link::DOCK_WINDOW_CLASS, None) {
-                bring_to_front(dock);
+            let mut token = HANDLE::default();
+            if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &mut token).is_err() {
+                return false;
             }
+            let mut elevation = TOKEN_ELEVATION::default();
+            let mut size = 0u32;
+            let read = GetTokenInformation(
+                token,
+                TokenElevation,
+                Some((&raw mut elevation).cast()),
+                size_of::<TOKEN_ELEVATION>() as u32,
+                &mut size,
+            )
+            .is_ok();
+            let _ = CloseHandle(token);
+            read && elevation.TokenIsElevated != 0
         }
-    }
+    })
+}
+
+/// UIPI blocks simulated input from an unelevated process only when the
+/// foreground window is elevated. When Muelle itself is elevated (built-in
+/// Administrator, UAC disabled, or Run as Administrator), `SendInput` already
+/// reaches elevated windows without stealing focus to the dock (issue #228).
+const fn should_leave_elevated_foreground(self_elevated: bool, foreground_elevated: bool) -> bool {
+    !self_elevated && foreground_elevated
+}
+
+/// Sends `keys` down in order and releases them in reverse order to whichever
+/// window currently holds keyboard focus, without changing focus.
+///
+/// Used for keystrokes aimed at the focused window itself (Space on
+/// `Shell_TrayWnd` to open the hidden-icons flyout, Escape on the flyout to
+/// close it): focusing the dock first would steal focus away from that target
+/// whenever Explorer runs elevated (built-in Administrator, UAC off, LTSC;
+/// issue #228).
+fn send_keys(keys: &[VIRTUAL_KEY]) {
     let key = |vk: VIRTUAL_KEY, flags: KEYBD_EVENT_FLAGS| INPUT {
         r#type: INPUT_KEYBOARD,
         Anonymous: INPUT_0 {
@@ -282,6 +315,25 @@ fn tap(keys: &[VIRTUAL_KEY]) {
     unsafe {
         SendInput(&inputs, size_of::<INPUT>() as i32);
     }
+}
+
+/// Presses a global shell shortcut (`Win+...`) and releases it.
+///
+/// Windows drops simulated input from an unelevated process aimed at a program
+/// running as administrator (UIPI), so with one in front the Windows key did
+/// nothing. In that case only, the dock first takes the focus itself, which it
+/// may because the user just clicked it, and the keys then go to an ordinary
+/// process.
+fn tap(keys: &[VIRTUAL_KEY]) {
+    if should_leave_elevated_foreground(self_is_elevated(), foreground_is_elevated()) {
+        // SAFETY: Looks up the dock's own window and focuses it.
+        unsafe {
+            if let Ok(dock) = FindWindowW(crate::dock_link::DOCK_WINDOW_CLASS, None) {
+                bring_to_front(dock);
+            }
+        }
+    }
+    send_keys(keys);
 }
 
 /// Opens Start beside the dock icon at `anchor`, on that icon's display.
@@ -512,6 +564,8 @@ fn should_retry_hidden_icons(
 pub fn toggle_hidden_icons(anchor: (i32, i32)) {
     let was_open = OVERFLOW_OPEN_AT_PRESS.swap(false, Ordering::Relaxed);
     if let Some(flyout) = open_overflow() {
+        OPENING_GENERATION.fetch_add(1, Ordering::AcqRel);
+        OPENING_HIDDEN_ICONS.store(false, Ordering::Relaxed);
         dismiss_overflow(flyout);
         return;
     }
@@ -520,8 +574,9 @@ pub fn toggle_hidden_icons(anchor: (i32, i32)) {
         return;
     }
     // Win+B gives the hidden taskbar the focus on purpose: the dock must
-    // leave it there until Enter has opened the flyout.
+    // leave it there until Space has opened the flyout.
     // Publish the new anchor before Win+B can generate show/location events.
+    let generation = OPENING_GENERATION.fetch_add(1, Ordering::AcqRel) + 1;
     HELD_FLYOUT.store(0, Ordering::Relaxed);
     clear_overflow_origin();
     HELD_ANCHOR.store(pack(anchor), Ordering::Relaxed);
@@ -532,16 +587,22 @@ pub fn toggle_hidden_icons(anchor: (i32, i32)) {
     let pressed = Instant::now();
     // The rest waits on its own short-lived thread so the dock never sleeps.
     std::thread::spawn(move || {
+        let is_current = || OPENING_GENERATION.load(Ordering::Acquire) == generation;
         // Space goes only to the taskbar: in any other window it would press
         // whatever has the focus there.
         let taskbar = loop {
+            if !is_current() {
+                return;
+            }
             // SAFETY: Read-only lookup of the foreground window.
             let front = unsafe { GetForegroundWindow() };
             if crate::taskbar::is_taskbar(front) {
                 break front;
             }
             if pressed.elapsed() >= HIDDEN_ICONS_FOCUS_WAIT {
-                OPENING_HIDDEN_ICONS.store(false, Ordering::Relaxed);
+                if is_current() {
+                    OPENING_HIDDEN_ICONS.store(false, Ordering::Relaxed);
+                }
                 return;
             }
             std::thread::sleep(Duration::from_millis(5));
@@ -561,9 +622,14 @@ pub fn toggle_hidden_icons(anchor: (i32, i32)) {
             );
         }
         std::thread::sleep(HIDDEN_ICONS_SETTLE.saturating_sub(pressed.elapsed()));
+        if !is_current() {
+            return;
+        }
         // The show event identifies the actual instance. A retained, hidden
         // panel from another display must not take ownership of the veil.
-        tap(&[VK_SPACE]);
+        // Send Space directly to the focused taskbar without stealing focus to
+        // the dock (which would break elevated Explorer / LTSC / UAC-off).
+        send_keys(&[VK_SPACE]);
         let space_sent = Instant::now();
         let mut retried_space = false;
         let (veil_duration, fade_duration) =
@@ -572,6 +638,9 @@ pub fn toggle_hidden_icons(anchor: (i32, i32)) {
         let mut appeared = None;
         let mut faded = false;
         while Instant::now() < until {
+            if !is_current() {
+                return;
+            }
             if CLOSING_FLYOUT.load(Ordering::Relaxed) {
                 // Closed while opening: `veil_closing` ends the veil.
                 faded = true;
@@ -596,7 +665,7 @@ pub fn toggle_hidden_icons(anchor: (i32, i32)) {
                 crate::taskbar::is_taskbar(unsafe { GetForegroundWindow() }),
             ) {
                 retried_space = true;
-                tap(&[VK_SPACE]);
+                send_keys(&[VK_SPACE]);
             }
             // Once faded in, the veil is no longer this opening's: closing
             // the flyout veils it again (`veil_closing`), and must stay so.
@@ -615,10 +684,12 @@ pub fn toggle_hidden_icons(anchor: (i32, i32)) {
             }
             std::thread::sleep(Duration::from_millis(5));
         }
-        if !faded {
-            unveil();
+        if is_current() {
+            if !faded {
+                unveil();
+            }
+            OPENING_HIDDEN_ICONS.store(false, Ordering::Relaxed);
         }
-        OPENING_HIDDEN_ICONS.store(false, Ordering::Relaxed);
     });
 }
 
@@ -635,7 +706,7 @@ fn dismiss_overflow(flyout: HWND) -> bool {
         }
     }
     veil_closing(flyout);
-    tap(&[VK_ESCAPE]);
+    send_keys(&[VK_ESCAPE]);
     true
 }
 
@@ -1020,6 +1091,9 @@ fn veil_closing(flyout: HWND) {
 
 /// From Win+B until the hidden-icons flyout has had time to open.
 static OPENING_HIDDEN_ICONS: AtomicBool = AtomicBool::new(false);
+/// Monotonic counter so a newer click on the hidden-icons button supersedes any
+/// earlier worker thread before it can clear `OPENING_HIDDEN_ICONS` or unveil.
+static OPENING_GENERATION: AtomicU64 = AtomicU64::new(0);
 
 /// Whether the taskbar has the focus because Muelle is opening its
 /// hidden-icons flyout (see `toggle_hidden_icons`).
@@ -1521,6 +1595,15 @@ mod tests {
             HIDDEN_ICONS_RETRY,
             false,
         ));
+    }
+
+    #[test]
+    fn uipi_focus_yield_applies_only_when_unelevated_against_elevated_foreground() {
+        assert!(!should_leave_elevated_foreground(false, false));
+        assert!(should_leave_elevated_foreground(false, true));
+        assert!(!should_leave_elevated_foreground(true, false));
+        assert!(!should_leave_elevated_foreground(true, true));
+        assert_eq!(self_is_elevated(), process_is_elevated(std::process::id()));
     }
 
     #[test]

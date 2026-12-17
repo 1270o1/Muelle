@@ -16,16 +16,16 @@ use windows::Win32::{
             GetAsyncKeyState, VIRTUAL_KEY, VK_DOWN, VK_END, VK_HOME, VK_LEFT, VK_LWIN, VK_MENU,
             VK_RIGHT, VK_RWIN, VK_SHIFT, VK_TAB, VK_UP,
         },
-        WindowsAndMessaging::{GW_HWNDNEXT, GetWindow, KillTimer, SetTimer},
+        WindowsAndMessaging::{GW_HWNDNEXT, GetWindow, IsIconic, KillTimer, SetTimer},
     },
 };
 
-use crate::flight::{Flight, Placement as FlightPlacement};
+use crate::flight::{Flight, Placement as FlightPlacement, stand_in};
 
 use super::{
     App, Bounce, EXTERNAL_LAUNCH_HOPS, HIDE_DELAY_MS, HIDE_TIMER, LAST_FRONT, MAX_PENDING_CREATED,
-    Outside, Role, SWITCHER_APPEAR, SWITCHER_ECHO, SWITCHER_POLL_MS, SWITCHER_TIMER,
-    SwitcherFollow,
+    Outside, Role, STAND_IN_DELAY_MS, STAND_IN_TIMER, SWITCHER_APPEAR, SWITCHER_ECHO,
+    SWITCHER_POLL_MS, SWITCHER_TIMER, SwitcherFollow,
     feedback::active_attention_window,
     preferences::{explorer_id, save_settings},
     window_id,
@@ -388,13 +388,10 @@ impl App {
     /// changes (issue #253).
     pub(super) fn calm_windows(&mut self) {
         if !self.config.genie || !animations_enabled() {
-            crate::flight::release_stand_in();
+            stand_in::release();
             return;
         }
-        // The stand-in must show within a refresh of the minimize (#249).
-        if let Some(stage) = &self.stage {
-            crate::flight::prepare_stand_in(stage.key.screen);
-        }
+        self.schedule_stand_in();
         let windows = &self.windows;
         self.calmed
             .retain(|hwnd| windows.iter().any(|window| window.hwnd == *hwnd));
@@ -404,6 +401,39 @@ impl App {
                 self.calmed.push(window.hwnd);
             }
         }
+    }
+
+    /// Readies the stand-in for the next minimize shortly, once the focus
+    /// has settled (see `STAND_IN_TIMER`).
+    pub(super) fn schedule_stand_in(&self) {
+        // SAFETY: Timer on our own window.
+        unsafe { SetTimer(Some(self.input), STAND_IN_TIMER, STAND_IN_DELAY_MS, None) };
+    }
+
+    /// The stand-in host waits on the dock's display with the window at the
+    /// front armed in it, so a minimize shows its stand-in within a refresh
+    /// (#249). Not while an app is full screen there, where nothing flies.
+    pub(super) fn ready_stand_in(&mut self) -> Result<()> {
+        if !self.config.genie || !animations_enabled() {
+            stand_in::release();
+            return Ok(());
+        }
+        let Some(screen) = self.stage.as_ref().map(|stage| stage.key.screen) else {
+            stand_in::stand_down();
+            return Ok(());
+        };
+        if self.fullscreen {
+            stand_in::stand_down();
+            return Ok(());
+        }
+        let front = tracker::foreground_window();
+        // SAFETY: Read-only state of a window that may have closed.
+        let armed = (self.windows.iter().any(|window| window.hwnd == front)
+            && !unsafe { IsIconic(HWND(front as *mut _)) }.as_bool()
+            && window_screen(front) == Some(screen))
+        .then_some(front);
+        stand_in::stand_by(screen, armed, self.flight_behind_for(screen, false));
+        Ok(())
     }
 
     /// Re-disables DWM transitions on one tracked window (e.g. right after it
@@ -1022,6 +1052,7 @@ impl App {
         tracker::recover_browser_z_order(&self.windows, foreground);
         self.follow_focus();
         self.update_fullscreen()?;
+        self.schedule_stand_in();
         if attention_changed {
             self.sync_badge_visuals()?;
             self.render()?;
