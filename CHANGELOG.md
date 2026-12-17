@@ -22,6 +22,20 @@ copia la sección de la versión que se publica a la release de GitHub.
   144 Hz: la ventana que la sustituye ya está lista antes de minimizar, así
   que aparece en un tercio del tiempo que tardaba.
 
+### English
+
+- Input languages and IME modes use a single compact badge (showing the IME
+  glyph directly, such as `中` or `A`, or the language code such as `EN`) with
+  optically centered text, keeping neighboring menu bar icons in place without
+  excess horizontal padding.
+
+### Español
+
+- El idioma y el modo de entrada usan un único indicador compacto (mostrando
+  directamente el símbolo del IME como `中` o `A`, o el código de idioma como
+  `EN`) centrado visualmente, manteniendo fijos los iconos vecinos sin márgenes
+  excesivos.
+
 ## [0.1.41]
 
 ### English
