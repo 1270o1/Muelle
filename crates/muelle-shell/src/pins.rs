@@ -359,8 +359,13 @@ pub fn link_target(link: &Path) -> Option<String> {
 #[must_use]
 pub fn shortcut_id(link: &Path) -> Option<String> {
     let (target, arguments) = read_link(link)?;
-    let target = target.filter(|target| Path::new(target).exists())?;
     let aumid = link_app_id(link);
+    let Some(target) = target.filter(|target| Path::new(target).exists()) else {
+        // Store/MSIX shortcuts have no file target; they carry only an AUMID.
+        return aumid
+            .filter(|app| app_exists(&format!("{APPS_FOLDER}{app}")))
+            .map(|app| format!("{APPS_FOLDER}{app}"));
+    };
     if let Some(aumid) = aumid.as_deref()
         && let Some(id) = crate::browser_profiles::shortcut_id(link, &target, &arguments, aumid)
     {

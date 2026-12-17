@@ -293,7 +293,12 @@ fn glass_materials_build_bounded_backdrop_layers_only_when_windows_allows_them()
                     // catches unsupported compositor calls without touching the desktop.
                     let panel = theme.panel(&gfx, v2(320.0, 160.0), 20.0, 1.0)?;
                     assert_eq!(panel.Children()?.Count()?, 2);
-                    let rim_visual = panel.Children()?.Last()?.Current()?.cast::<ShapeVisual>()?;
+                    let rim_visual = panel
+                        .Children()?
+                        .into_iter()
+                        .last()
+                        .ok_or_else(|| anyhow::anyhow!("missing rim visual"))?
+                        .cast::<ShapeVisual>()?;
                     assert_eq!(
                         rim_visual.Shapes()?.Size()? as usize,
                         1 + usize::from(lens),
