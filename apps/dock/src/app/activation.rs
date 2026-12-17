@@ -5,7 +5,7 @@ use std::{collections::HashMap, sync::atomic::Ordering, time::Instant};
 use anyhow::Result;
 use muelle_core::{bounce, frame::DockEdge, layout::Rect, roster::Roster};
 use muelle_shell::{
-    launcher, status,
+    launcher, power, status,
     system::{animations_enabled, monitor_at, set_window_transitions, window_screen},
     tracker::{self, TrackedWindow},
 };
@@ -524,7 +524,8 @@ impl App {
         // Respect "Animation effects" being turned off in Windows settings.
         // One genie at a time: minimizing everything at once (Win+D) would
         // otherwise take a screen snapshot per window.
-        if !self.config.genie
+        if windows.is_empty()
+            || !self.config.genie
             || !animations_enabled()
             || self.flights.iter().any(|flight| !flight.is_settling())
         {
@@ -533,6 +534,13 @@ impl App {
         let Some(primary_screen) = self.stage.as_ref().map(|stage| stage.key.screen) else {
             return;
         };
+        // `on_minimize_start` arrives while the idle message loop is still in
+        // EcoQoS. Boost immediately so the stand-in beats the next DWM VSync,
+        // and restore efficiency mode if no animation actually starts.
+        let boosted = !self.is_animating();
+        if boosted {
+            power::set_thread_efficiency(false);
+        }
         for &hwnd in windows {
             let last_seen = self.last_rects.get(&hwnd).copied();
             let Some((from, frame)) = tracker::rect_before_minimize(hwnd, last_seen) else {
@@ -565,6 +573,9 @@ impl App {
                 self.last_frame = Instant::now();
                 break;
             }
+        }
+        if boosted && !self.is_animating() {
+            power::set_thread_efficiency(true);
         }
     }
 
