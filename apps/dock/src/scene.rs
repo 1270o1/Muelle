@@ -1,5 +1,7 @@
-//! Dock visual tree: shadow, glass, specular border, dividers, icons, indicators,
-//! and labels. It is built once per configuration; only its elements move per frame.
+//! Dock visual tree: shadow, glass, specular border, continuous shimmer,
+//! dividers, icons, indicators, and labels. It is built once per configuration;
+//! only its elements move per frame. The shimmer is a soft, forever-looping
+//! gradient sweep driven by the compositor (no per-frame cost on the UI thread).
 
 #[cfg(test)]
 #[path = "scene/material_tests.rs"]
@@ -20,7 +22,7 @@ use windows::{
         Composition::{
             AnimationIterationBehavior, CompositionBrush, CompositionColorSpace,
             CompositionRoundedRectangleGeometry, CompositionStretch, CompositionSurfaceBrush,
-            ContainerVisual, ShapeVisual, SpriteVisual, Visual,
+            ContainerVisual, ShapeVisual, SpriteVisual, Vector2KeyFrameAnimation, Visual,
         },
     },
     core::{Interface, h},
@@ -425,6 +427,61 @@ impl GlassSurface {
             fill.SetRelativeSizeAdjustment(v2(1.0, 1.0))?;
             fill.SetBrush(brush)?;
             glass.Children()?.InsertAtTop(&fill)?;
+        }
+
+        // Subtle continuous shimmer that sweeps along the dock's long axis.
+        // Kept very soft so it reads as living glass rather than a busy highlight.
+        if theme.sheen > 0 {
+            let shimmer = c.CreateSpriteVisual()?;
+            shimmer.SetRelativeSizeAdjustment(v2(1.0, 1.0))?;
+            let brush = c.CreateLinearGradientBrush()?;
+            brush.SetInterpolationSpace(CompositionColorSpace::RgbLinear)?;
+            let is_vertical = edge.is_vertical();
+            // Start and end points place a soft band just outside the surface,
+            // so the loop restart is invisible.
+            let (s0, e0, s1, e1) = if is_vertical {
+                (
+                    v2(0.5, -0.55),
+                    v2(0.5, -0.05),
+                    v2(0.5, 1.05),
+                    v2(0.5, 1.55),
+                )
+            } else {
+                (
+                    v2(-0.55, 0.5),
+                    v2(-0.05, 0.5),
+                    v2(1.05, 0.5),
+                    v2(1.55, 0.5),
+                )
+            };
+            brush.SetStartPoint(s0)?;
+            brush.SetEndPoint(e0)?;
+            let stops = brush.ColorStops()?;
+            let peak = (theme.sheen as u16 * 22 / 64).min(36) as u8; // scale with sheen, soft cap
+            stops.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.0, rgba(255, 255, 255, 0))?)?;
+            stops.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.38, rgba(255, 255, 255, 0))?)?;
+            stops.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.5, rgba(255, 255, 255, peak))?)?;
+            stops.Append(&c.CreateColorGradientStopWithOffsetAndColor(0.62, rgba(255, 255, 255, 0))?)?;
+            stops.Append(&c.CreateColorGradientStopWithOffsetAndColor(1.0, rgba(255, 255, 255, 0))?)?;
+            shimmer.SetBrush(&brush)?;
+            glass.Children()?.InsertAtTop(&shimmer)?;
+
+            const SHIMMER: TimeSpan = TimeSpan {
+                Duration: 4_800_0000, // 4.8 s — slow, elegant sweep
+            };
+            let start_anim = c.CreateVector2KeyFrameAnimation()?;
+            start_anim.InsertKeyFrame(0.0, s0)?;
+            start_anim.InsertKeyFrame(1.0, s1)?;
+            start_anim.SetDuration(SHIMMER)?;
+            start_anim.SetIterationBehavior(AnimationIterationBehavior::Forever)?;
+            brush.StartAnimation(h!("StartPoint"), &start_anim)?;
+
+            let end_anim = c.CreateVector2KeyFrameAnimation()?;
+            end_anim.InsertKeyFrame(0.0, e0)?;
+            end_anim.InsertKeyFrame(1.0, e1)?;
+            end_anim.SetDuration(SHIMMER)?;
+            end_anim.SetIterationBehavior(AnimationIterationBehavior::Forever)?;
+            brush.StartAnimation(h!("EndPoint"), &end_anim)?;
         }
 
         let rim_brush = c.CreateLinearGradientBrush()?;
