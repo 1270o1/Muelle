@@ -23,12 +23,12 @@ use windows::Win32::{
 use crate::flight::{Flight, Placement as FlightPlacement, stand_in};
 
 use super::{
-    App, Bounce, EXTERNAL_LAUNCH_HOPS, HIDE_DELAY_MS, HIDE_TIMER, LAST_FRONT, MAX_PENDING_CREATED,
-    Outside, Role, STAND_IN_DELAY_MS, STAND_IN_TIMER, SWITCHER_APPEAR, SWITCHER_ECHO,
-    SWITCHER_POLL_MS, SWITCHER_TIMER, SwitcherFollow,
+    App, Bounce, EXTERNAL_LAUNCH_HOPS, Entry, HIDE_DELAY_MS, HIDE_TIMER, LAST_FRONT,
+    MAX_PENDING_CREATED, Outside, Role, STAND_IN_DELAY_MS, STAND_IN_TIMER, SWITCHER_APPEAR,
+    SWITCHER_ECHO, SWITCHER_POLL_MS, SWITCHER_TIMER, SwitcherFollow,
     feedback::active_attention_window,
     preferences::{explorer_id, save_settings},
-    window_id,
+    window_id, window_of,
 };
 
 /// How long a dock that came out for a minimize stays after the genie has
@@ -339,10 +339,11 @@ impl App {
         // the stand-in goes up before anything else, or the desktop shows.
         self.show_stand_ins(&[hwnd]);
         self.minimized.push(hwnd);
-        self.sync_thumbnails();
         // The dock alone: a minimize changes nothing on the menu bar (its
         // app name follows the foreground change), and redrawing the bar
         // here held the genie on its stand-in (issue #120).
+        // `refresh_dock` updates `self.entries` for this display and syncs
+        // live thumbnails to match.
         self.refresh_dock()?;
         self.aim_flights();
         self.peek_for_minimize(hwnd)
@@ -368,15 +369,14 @@ impl App {
         self.peek_for_attention(landing + MINIMIZE_PEEK_HOLD)
     }
 
-    /// Live thumbnails exist only for minimized windows shown in the dock:
-    /// none while they hide in their app's icon, so DWM draws nothing extra.
+    /// Live thumbnails exist only for minimized windows currently shown on this
+    /// dock's display: none while they hide in their app's icon or live on
+    /// another display, so DWM draws nothing extra and never leaves orphaned
+    /// thumbnails behind when the dock switches monitors (issue #264).
     pub(super) fn sync_thumbnails(&mut self) {
-        let shown: &[isize] = if self.config.show_minimized {
-            &self.minimized
-        } else {
-            &[]
-        };
-        self.thumbnails.sync(shown);
+        let shown =
+            shown_thumbnail_windows(self.config.show_minimized, &self.entries, &self.minimized);
+        self.thumbnails.sync(&shown);
     }
 
     /// Turns off the system's transitions for every tracked window. Windows
@@ -996,13 +996,15 @@ impl App {
                 self.minimized.push(hwnd);
             }
         }
-        self.sync_thumbnails();
         let minimized = &self.minimized;
         self.snapshots.retain(|(hwnd, _)| minimized.contains(hwnd));
 
         if changed || displays_changed || self.minimized != minimized_before {
             self.refresh()?;
         }
+        // Always revalidate shown thumbnail source sizes (and handle the case
+        // where `refresh` hit its unchanged-stage early return).
+        self.sync_thumbnails();
         let newly_minimized: Vec<isize> = self
             .minimized
             .iter()
@@ -1141,6 +1143,81 @@ impl App {
             }
             None => {}
         }
+    }
+}
+
+/// Minimized windows whose live DWM thumbnails belong on the primary Dock's
+/// `visual` window right now: only windows actually present in `entries` when
+/// `show_minimized` is enabled. Filtering out windows from other displays
+/// prevents DWM from keeping orphaned thumbnails frozen on the wrong monitor
+/// after the Dock moves displays or filters per display (issue #264).
+pub(super) fn shown_thumbnail_windows(
+    show_minimized: bool,
+    entries: &[Entry],
+    minimized: &[isize],
+) -> Vec<isize> {
+    if !show_minimized {
+        return Vec::new();
+    }
+    entries
+        .iter()
+        .filter_map(|entry| entry.id.as_deref().and_then(window_of))
+        .filter(|hwnd| minimized.contains(hwnd))
+        .collect()
+}
+
+#[cfg(test)]
+mod thumbnail_sync_tests {
+    use muelle_core::layout::ItemKind;
+
+    use super::{Entry, Role, shown_thumbnail_windows, window_id};
+
+    fn app_entry(id: &str) -> Entry {
+        Entry {
+            kind: ItemKind::Icon,
+            id: Some(id.into()),
+            role: Role::App,
+            running: true,
+            members: Vec::new(),
+        }
+    }
+
+    fn minimized_entry(hwnd: isize) -> Entry {
+        Entry {
+            kind: ItemKind::Icon,
+            id: Some(window_id(hwnd)),
+            role: Role::Window,
+            running: true,
+            members: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn live_thumbnails_include_only_minimized_windows_shown_on_this_display() {
+        let minimized = [101, 202, 303];
+        // Display A shows windows 101 and 303; window 202 belongs to Display B.
+        let display_a = [
+            app_entry("browser"),
+            minimized_entry(101),
+            minimized_entry(303),
+            minimized_entry(999), // stale entry not in `minimized`
+        ];
+        assert_eq!(
+            shown_thumbnail_windows(true, &display_a, &minimized),
+            vec![101, 303]
+        );
+        // Switching to Display B drops Display A's thumbnails immediately so
+        // DWM never leaves orphaned thumbnails floating on Display B (#264).
+        let display_b = [app_entry("browser"), minimized_entry(202)];
+        assert_eq!(
+            shown_thumbnail_windows(true, &display_b, &minimized),
+            vec![202]
+        );
+        // Display C has no minimized windows of its own.
+        let display_c = [app_entry("browser")];
+        assert!(shown_thumbnail_windows(true, &display_c, &minimized).is_empty());
+        // Turning `show_minimized` off drops every live thumbnail.
+        assert!(shown_thumbnail_windows(false, &display_a, &minimized).is_empty());
     }
 }
 
