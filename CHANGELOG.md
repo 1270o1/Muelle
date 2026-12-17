@@ -57,6 +57,18 @@ copia la sección de la versión que se publica a la release de GitHub.
   `EN`) centrado visualmente, manteniendo fijos los iconos vecinos sin márgenes
   excesivos.
 
+### English
+
+- In the Hidden Icons flyout, hovering an icon no longer puts its tooltip
+  over the icon itself, where it blocked the click: the tooltip now appears
+  below the flyout.
+
+### Español
+
+- En el panel de iconos ocultos, al pasar el cursor sobre un icono su
+  descripción ya no aparece sobre el propio icono, donde bloqueaba el clic:
+  ahora se muestra debajo del panel.
+
 ## [0.1.41]
 
 ### English

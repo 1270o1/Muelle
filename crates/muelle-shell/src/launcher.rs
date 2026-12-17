@@ -43,8 +43,8 @@ use windows::{
                 SWP_NOMOVE, SWP_NOOWNERZORDER, SWP_NOSIZE, SWP_NOZORDER, SendMessageTimeoutW,
                 SetForegroundWindow, SetLayeredWindowAttributes, SetWindowLongPtrW, SetWindowPos,
                 ShowWindowAsync, SwitchToThisWindow, WM_CLOSE, WM_NULL, WM_SYSCOMMAND, WS_CAPTION,
-                WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
-                WS_POPUP,
+                WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+                WS_EX_TRANSPARENT, WS_POPUP,
             },
         },
     },
@@ -886,21 +886,87 @@ pub fn follow_hidden_icons(window: HWND) {
     }
 }
 
-/// Call when a window shows, moves or resizes. Space leaves the keyboard focus
-/// on the flyout's first icon, and Windows then shows that icon's tooltip
-/// over the menu bar, a moment after the flyout opened. A click does not.
-pub fn hide_hidden_icons_tooltip(window: HWND) {
+/// What to do with Explorer's hover tooltip while the hidden-icons flyout
+/// hangs under the menu bar (see `handle_hidden_icons_tooltip`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TooltipAction {
+    /// It does not cover the flyout; leave it where Explorer put it.
+    Leave,
+    /// Move it to this top-left corner, below the flyout.
+    Move { left: i32, top: i32 },
+    /// It covers the flyout and cannot fit below it on this screen.
+    Hide,
+}
+
+/// Explorer places the flyout's hover tooltip where it would sit above the
+/// taskbar, which is over the flyout itself once Muelle has moved the flyout
+/// under the menu bar: the tooltip then covers the icon and eats its click
+/// (issue #258). Below the flyout is where it belongs, `gap` pixels under
+/// its bottom edge and inside `screen`; a tooltip already clear of the
+/// flyout is left alone, so moving one never retriggers a move.
+fn tooltip_action(tooltip: RECT, flyout: RECT, screen: RECT, gap: i32) -> TooltipAction {
+    let width = tooltip.right - tooltip.left;
+    let height = tooltip.bottom - tooltip.top;
+    let overlaps = tooltip.left < flyout.right
+        && tooltip.right > flyout.left
+        && tooltip.top < flyout.bottom
+        && tooltip.bottom > flyout.top;
+    if width <= 0 || height <= 0 || !overlaps {
+        return TooltipAction::Leave;
+    }
+    let left = tooltip
+        .left
+        .clamp(screen.left, (screen.right - width).max(screen.left));
+    let below = flyout.bottom + gap.max(0);
+    if below + height <= screen.bottom {
+        TooltipAction::Move { left, top: below }
+    } else if screen.bottom - height >= flyout.bottom {
+        // Not room for the full gap: sit flush with the screen's bottom
+        // edge, still clear of the flyout.
+        TooltipAction::Move {
+            left,
+            top: screen.bottom - height,
+        }
+    } else {
+        TooltipAction::Hide
+    }
+}
+
+/// Whether a `Xaml_WindowedPopupClass` popup is Explorer's hover tooltip
+/// rather than an interactive context menu, which shares the class. The
+/// tooltip of issue #258 eats clicks, so it is by definition not
+/// click-through and `WS_EX_TRANSPARENT` cannot be required of it; it is
+/// instead the popup that never activates — marked `WS_EX_NOACTIVATE` and
+/// never the foreground window — while a context menu activates and takes
+/// the foreground, so menus stay untouched.
+fn is_tooltip_popup(transparent: bool, noactivate: bool, is_foreground: bool) -> bool {
+    transparent || (noactivate && !is_foreground)
+}
+
+/// Call when a window shows, moves, resizes or changes name. Space leaves
+/// the keyboard focus on the flyout's first icon, and Windows then shows
+/// that icon's tooltip over the menu bar, a moment after the flyout
+/// opened; that one is hidden. A hover tooltip shown later is moved below
+/// the flyout instead, where Explorer would have put it above the taskbar
+/// (issue #258).
+pub fn handle_hidden_icons_tooltip(window: HWND) {
+    handle_hidden_icons_tooltip_inner(window, true);
+}
+
+fn handle_hidden_icons_tooltip_inner(window: HWND, allow_recheck: bool) {
     let held = HELD_FLYOUT.load(Ordering::Relaxed);
     if held == 0
-        || !OPENING_HIDDEN_ICONS.load(Ordering::Relaxed)
+        || window.0 as isize == held
         || crate::tracker::class_name(window) != "Xaml_WindowedPopupClass"
     {
         return;
     }
-    // Interactive Windows 11 XAML context menus share `Xaml_WindowedPopupClass`
-    // with hover tooltips; only click-through tooltips carry `WS_EX_TRANSPARENT`.
-    // SAFETY: Read-only window style query.
-    if unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) } & WS_EX_TRANSPARENT.0 as isize == 0 {
+    // SAFETY: Read-only window style and foreground queries.
+    let exstyle = unsafe { GetWindowLongPtrW(window, GWL_EXSTYLE) };
+    let transparent = exstyle & WS_EX_TRANSPARENT.0 as isize != 0;
+    let noactivate = exstyle & WS_EX_NOACTIVATE.0 as isize != 0;
+    let is_foreground = unsafe { GetForegroundWindow() } == window;
+    if !is_tooltip_popup(transparent, noactivate, is_foreground) {
         return;
     }
     let process = |window: HWND| {
@@ -909,12 +975,82 @@ pub fn hide_hidden_icons_tooltip(window: HWND) {
         unsafe { GetWindowThreadProcessId(window, Some(&mut pid)) };
         pid
     };
+    let flyout = HWND(held as *mut _);
     let pid = process(window);
-    if pid != 0 && pid == process(HWND(held as *mut _)) {
+    if pid == 0 || pid != process(flyout) {
+        return;
+    }
+    if OPENING_HIDDEN_ICONS.load(Ordering::Relaxed) {
         // SAFETY: Asynchronous, so Explorer being busy never blocks the dock.
         unsafe {
             let _ = ShowWindowAsync(window, SW_HIDE);
         }
+        return;
+    }
+    if CLOSING_FLYOUT.load(Ordering::Relaxed) {
+        return;
+    }
+    let _dpi = panels::PhysicalCoordinates::new();
+    let mut tooltip = RECT::default();
+    let mut flyout_rect = RECT::default();
+    // SAFETY: Read-only checks and rect queries on windows that may be gone.
+    let placed = unsafe {
+        IsWindowVisible(window).as_bool()
+            && IsWindowVisible(flyout).as_bool()
+            && GetWindowRect(window, &mut tooltip).is_ok()
+            && GetWindowRect(flyout, &mut flyout_rect).is_ok()
+    };
+    if !placed {
+        return;
+    }
+    let Some(monitor) = crate::system::monitor_at(POINT {
+        x: (flyout_rect.left + flyout_rect.right) / 2,
+        y: flyout_rect.top,
+    }) else {
+        return;
+    };
+    let gap = (HIDDEN_ICONS_MARGIN as f32 * monitor.scale).round() as i32;
+    match tooltip_action(tooltip, flyout_rect, monitor.screen, gap) {
+        TooltipAction::Leave => {}
+        TooltipAction::Move { left, top } => {
+            // SAFETY: Moves a window of the same user session without taking
+            // the focus or changing its z-order. Synchronous (no
+            // SWP_ASYNCWINDOWPOS) so Explorer cannot silently drop the
+            // request; the location change this raises finds the tooltip
+            // clear of the flyout and leaves it.
+            unsafe {
+                let _ = SetWindowPos(
+                    window,
+                    None,
+                    left,
+                    top,
+                    0,
+                    0,
+                    SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE,
+                );
+            }
+        }
+        TooltipAction::Hide => {
+            // SAFETY: Asynchronous, as above.
+            unsafe {
+                let _ = ShowWindowAsync(window, SW_HIDE);
+            }
+        }
+    }
+    // Explorer reuses its tooltip window across hovers, changing its text
+    // and place without a fresh SHOW, and may place it a beat after the
+    // event that announced it. One delayed re-check of the same window
+    // catches that; it is a no-op once the tooltip sits clear of the
+    // flyout, and it never re-checks itself.
+    if allow_recheck {
+        let hwnd = window.0 as isize;
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(120));
+            // SAFETY: Read-only validity check; the handler re-validates.
+            if unsafe { IsWindow(Some(HWND(hwnd as *mut _))) }.as_bool() {
+                handle_hidden_icons_tooltip_inner(HWND(hwnd as *mut _), false);
+            }
+        });
     }
 }
 
@@ -2040,6 +2176,140 @@ mod tests {
                 top: 42 - 12,
                 size: None,
             })
+        );
+    }
+
+    #[test]
+    fn a_click_eating_tooltip_is_told_from_a_context_menu() {
+        // The keyboard-focus tooltip is click-through.
+        assert!(is_tooltip_popup(true, false, false));
+        // The hover tooltip of issue #258 eats clicks, so it is not
+        // transparent; it is no-activate and never the foreground.
+        assert!(is_tooltip_popup(false, true, false));
+        // A context menu activates and takes the foreground: untouched,
+        // even if it carries the no-activate style.
+        assert!(!is_tooltip_popup(false, true, true));
+        assert!(!is_tooltip_popup(false, false, false));
+        assert!(!is_tooltip_popup(false, false, true));
+    }
+
+    #[test]
+    fn a_tooltip_covering_the_flyout_moves_below_it() {
+        let screen = RECT {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1080,
+        };
+        // The flyout hangs under the menu bar; Explorer put the tooltip over
+        // the icon it describes, inside the flyout (issue #258).
+        let flyout = RECT {
+            left: 1600,
+            top: 42,
+            right: 1840,
+            bottom: 242,
+        };
+        let tooltip = RECT {
+            left: 1650,
+            top: 120,
+            right: 1800,
+            bottom: 150,
+        };
+        assert_eq!(
+            tooltip_action(tooltip, flyout, screen, 6),
+            TooltipAction::Move {
+                left: 1650,
+                top: 248,
+            }
+        );
+        // Already below the flyout, as after a move: left alone, so the
+        // location change a move raises never moves it again.
+        let below = RECT {
+            top: 248,
+            bottom: 278,
+            ..tooltip
+        };
+        assert_eq!(
+            tooltip_action(below, flyout, screen, 6),
+            TooltipAction::Leave
+        );
+        // Clear of the flyout sideways, and a degenerate rect: untouched.
+        let beside = RECT {
+            left: 1300,
+            right: 1450,
+            ..tooltip
+        };
+        assert_eq!(
+            tooltip_action(beside, flyout, screen, 6),
+            TooltipAction::Leave
+        );
+        let empty = RECT {
+            right: tooltip.left,
+            ..tooltip
+        };
+        assert_eq!(
+            tooltip_action(empty, flyout, screen, 6),
+            TooltipAction::Leave
+        );
+    }
+
+    #[test]
+    fn a_moved_tooltip_stays_on_its_screen() {
+        let screen = RECT {
+            left: 1920,
+            top: 0,
+            right: 3840,
+            bottom: 1080,
+        };
+        // Near the right edge: clamped back inside the screen.
+        let flyout = RECT {
+            left: 3560,
+            top: 42,
+            right: 3800,
+            bottom: 242,
+        };
+        let tooltip = RECT {
+            left: 3700,
+            top: 120,
+            right: 3900,
+            bottom: 150,
+        };
+        assert_eq!(
+            tooltip_action(tooltip, flyout, screen, 6),
+            TooltipAction::Move {
+                left: 3840 - 200,
+                top: 248,
+            }
+        );
+        // Near the bottom: the gap shrinks before the tooltip leaves the
+        // screen, as long as it still clears the flyout.
+        let low_flyout = RECT {
+            left: 3000,
+            top: 820,
+            right: 3240,
+            bottom: 1040,
+        };
+        let low_tooltip = RECT {
+            left: 3050,
+            top: 900,
+            right: 3200,
+            bottom: 940,
+        };
+        assert_eq!(
+            tooltip_action(low_tooltip, low_flyout, screen, 6),
+            TooltipAction::Move {
+                left: 3050,
+                top: 1080 - 40,
+            }
+        );
+        // No room below at all: hidden rather than left over the icon.
+        let tall_flyout = RECT {
+            bottom: 1060,
+            ..low_flyout
+        };
+        assert_eq!(
+            tooltip_action(low_tooltip, tall_flyout, screen, 6),
+            TooltipAction::Hide
         );
     }
 }
