@@ -382,8 +382,10 @@ impl App {
     /// Turns off the system's transitions for every tracked window. Windows
     /// starts its own minimize animation before the dock hears about the
     /// minimize, and it cannot be cancelled afterwards, so it has to be off in
-    /// advance for the genie to be the only animation. The cost: those windows
-    /// also lose the system's maximize and close animations while the dock runs.
+    /// advance for the genie to be the only animation. Re-asserted on sync
+    /// because some apps (such as Firefox's `nsWindow`) reset
+    /// `DWMWA_TRANSITIONS_FORCEDISABLED` back to `FALSE` during frame or state
+    /// changes (issue #253).
     pub(super) fn calm_windows(&mut self) {
         if !self.config.genie || !animations_enabled() {
             return;
@@ -392,10 +394,26 @@ impl App {
         self.calmed
             .retain(|hwnd| windows.iter().any(|window| window.hwnd == *hwnd));
         for window in windows {
+            set_window_transitions(window.hwnd, false);
             if !self.calmed.contains(&window.hwnd) {
-                set_window_transitions(window.hwnd, false);
                 self.calmed.push(window.hwnd);
             }
+        }
+    }
+
+    /// Re-disables DWM transitions on one tracked window (e.g. right after it
+    /// gains focus or before a genie restore flight hands back to the real
+    /// window, issue #253).
+    pub(super) fn calm_window(&mut self, hwnd: isize) {
+        if !self.config.genie
+            || !animations_enabled()
+            || !self.windows.iter().any(|window| window.hwnd == hwnd)
+        {
+            return;
+        }
+        set_window_transitions(hwnd, false);
+        if !self.calmed.contains(&hwnd) {
+            self.calmed.push(hwnd);
         }
     }
 
@@ -994,6 +1012,7 @@ impl App {
         // Refresh their order so the next dock activation selects the actual
         // most recently used window rather than a stale group leader.
         let attention_changed = self.read_windows();
+        self.calm_window(foreground);
         #[cfg(feature = "recover-browser-z-order")]
         tracker::recover_browser_z_order(&self.windows, foreground);
         self.follow_focus();

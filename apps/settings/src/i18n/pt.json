@@ -143,6 +143,8 @@
   "menuBarIslandMergedHint": "A ilha cresce com o painel em uma só peça, acompanhando o tema do Muelle.",
   "menuBarIslandCoverTint": "Cor da música",
   "menuBarIslandCoverTintHint": "A ilha expandida assume a cor da capa em vez do tema.",
+  "menuBarIslandDarkPopups": "Popups escuros como a ilha",
+  "menuBarIslandDarkPopupsHint": "Os popups de mídia e uso de IA usam o mesmo estilo escuro da ilha.",
   "menuBarIslandAiNotices": "Avisos do Claude",
   "menuBarUsagePercent": "Mostrar as porcentagens na barra",
   "menuBarUsageWeekly": "Mostrar o limite semanal na barra",

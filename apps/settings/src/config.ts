@@ -246,6 +246,8 @@ export interface Config {
   /** The notch grows as one piece with its panel; off by default. */
   menuBarIslandMerged?: boolean;
   menuBarIslandCoverTint?: boolean;
+  /** Media and AI usage popups use the island's deep dark surface; off by default. */
+  menuBarIslandDarkPopups?: boolean;
   /** Claude Code notices in the bar; off by default, installs its hooks. */
   menuBarIslandAiNotices?: boolean;
   showIndicators: boolean;

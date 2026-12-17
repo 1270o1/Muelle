@@ -234,6 +234,7 @@ fn press_menu_bar(app: &mut App, window: isize, x: f32, y: f32) -> Result<Option
     let Some(primary) = &mut app.menubar else {
         return Ok(None);
     };
+    let mut opened_notifications = false;
     let outside = primary.with_bar(&gfx, window, |bar| {
         if let Some(anchor) = bar.input_switcher_anchor(x, y) {
             bar.dismiss_island(&gfx)?;
@@ -255,9 +256,13 @@ fn press_menu_bar(app: &mut App, window: isize, x: f32, y: f32) -> Result<Option
                 kind,
             }));
         }
+        opened_notifications = bar.notifications_at(x, y);
         bar.click(&gfx, x, y)?;
         Ok(None)
     })?;
+    if opened_notifications {
+        primary.mark_notifications_seen(&gfx)?;
+    }
     Ok(outside.flatten())
 }
 

@@ -1269,6 +1269,17 @@ export function App() {
                       onChange={(menuBarIslandCoverTint) => update({ menuBarIslandCoverTint })}
                     />
                   </SubRow>
+                  <SubRow
+                    label={t.menuBarIslandDarkPopups}
+                    hint={t.menuBarIslandDarkPopupsHint}
+                    open={islandShown || usageSeparate}
+                  >
+                    <Toggle
+                      label={t.menuBarIslandDarkPopups}
+                      checked={config.menuBarIslandDarkPopups ?? false}
+                      onChange={(menuBarIslandDarkPopups) => update({ menuBarIslandDarkPopups })}
+                    />
+                  </SubRow>
                   <SubRow label={t.menuBarPlayerStyle} stacked open={playerShown}>
                     <VisualChoices<PlayerStyle>
                       label={t.menuBarPlayerStyle}

@@ -2575,3 +2575,17 @@ fn native_menu_bar_hwnd_height_matches_visible_strip_when_idle() -> Result<()> {
     bar.set_visible(false)?;
     Ok(())
 }
+
+#[test]
+fn dark_island_popup_theme_matches_island_obsidian_surface_in_glass_and_solid() {
+    let glass = Theme::for_island_dark(appearance::Glass::Blurred);
+    assert!(!glass.light);
+    assert_eq!(glass.popup_fill(), rgba(7, 9, 13, 242));
+    assert_eq!(glass.popup_border(), rgba(255, 255, 255, 36));
+    assert!(glass.has_backdrop());
+
+    let solid = Theme::for_island_dark(appearance::Glass::Solid);
+    assert!(!solid.light);
+    assert_eq!(solid.popup_fill(), rgba(10, 12, 17, 255));
+    assert!(!solid.has_backdrop());
+}

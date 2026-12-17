@@ -3,6 +3,7 @@
 
 use anyhow::Result;
 use muelle_shell::{
+    app_badges::ToastSummary,
     appbar::AppBar,
     status::{self, AudioWatch, Network, NetworkWatch, Privacy, TaskbarButtons},
     system,
@@ -286,6 +287,8 @@ impl MenuBar {
             mirrors: Vec::new(),
             active_display: None,
             input_timer_active: false,
+            notifications: ToastSummary::default(),
+            notifications_seen: 0,
         };
         // A copy draws once the primary bar gives it something to draw.
         if primary {

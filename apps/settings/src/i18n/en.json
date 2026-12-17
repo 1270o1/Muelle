@@ -143,6 +143,8 @@
   "menuBarIslandMergedHint": "The island grows with its panel as one piece, matching your Muelle theme.",
   "menuBarIslandCoverTint": "Song's colour",
   "menuBarIslandCoverTintHint": "The expanded island takes the colour of the song's cover instead of the theme.",
+  "menuBarIslandDarkPopups": "Dark island popups",
+  "menuBarIslandDarkPopupsHint": "Media and AI usage popups use the same dark style as the island.",
   "menuBarIslandAiNotices": "Claude notices",
   "menuBarUsagePercent": "Show percentages in the bar",
   "menuBarUsageWeekly": "Show the weekly limit in the bar",

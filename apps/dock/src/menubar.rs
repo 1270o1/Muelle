@@ -46,6 +46,7 @@ use muelle_config::{
 };
 use muelle_shell::{
     accessories::{Kind as AccessoryKind, Snapshot as AccessorySnapshot},
+    app_badges::ToastSummary,
     appbar::AppBar,
     status::{AudioWatch, Network, NetworkWatch, Privacy, TaskbarButtons, Volume},
     system::Battery,
@@ -308,6 +309,8 @@ pub struct MenuBarWidgets {
     pub island_merged: bool,
     /// The grown notch in the cover's colour.
     pub island_cover_tint: bool,
+    /// Media and AI usage popups use the same deep dark surface as the island.
+    pub island_dark_popups: bool,
 }
 
 impl Default for MenuBarWidgets {
@@ -339,6 +342,7 @@ impl Default for MenuBarWidgets {
             claude_notices: false,
             island_merged: false,
             island_cover_tint: false,
+            island_dark_popups: false,
         }
     }
 }
@@ -399,6 +403,8 @@ struct Look {
     held: Option<Action>,
     /// The file of the user's picture, while one is loaded.
     picture: Option<String>,
+    /// Unread Windows toast notifications are waiting in Notification Center.
+    unread_notifications: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -460,6 +466,19 @@ impl Look {
             light: self.light,
             glass: self.glass,
         })
+    }
+    /// Whether the media and AI usage popups use light-mode ink and controls.
+    pub(super) fn island_popup_light(&self) -> bool {
+        !self.widgets.island_dark_popups && self.light
+    }
+    /// Surface theme for the media and AI usage popups only (volume and notice
+    /// popups continue using [`Self::popup_theme`]).
+    pub(super) fn island_popup_theme(&self) -> Theme {
+        if self.widgets.island_dark_popups {
+            Theme::for_island_dark(self.glass)
+        } else {
+            self.popup_theme()
+        }
     }
     fn player_height(&self) -> f32 {
         match self.widgets.player_style {
@@ -999,6 +1018,9 @@ pub struct MenuBar {
     active_display: Option<RECT>,
     /// Tracks whether `INPUT_TIMER` is currently armed on this window.
     input_timer_active: bool,
+    /// Active Windows toast notifications and the newest id seen by clicking the bell.
+    notifications: ToastSummary,
+    notifications_seen: i64,
 }
 
 /// What a copy of the bar on another display needs of its own.
