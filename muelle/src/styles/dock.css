@@ -23,8 +23,10 @@
 .desk-wallpaper-layer {
   position: absolute;
   inset: 0;
-  background-position: center;
-  background-size: cover;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   opacity: 0;
   transition: opacity 1.1s ease;
 }

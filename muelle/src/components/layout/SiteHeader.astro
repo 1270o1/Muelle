@@ -54,7 +54,14 @@ const lensY = lensMap("y", (level) => `#00${level}00`, 0.32);
       class="site-dock-video mask-r-from-40% mask-l-from-60% mask-b-from-30% mask-b-to-90%"
       aria-hidden="true"
     >
-      <video data-site-dock-video muted loop playsinline preload="none">
+      <video
+        data-site-dock-video
+        poster="/site-dock-poster.webp"
+        muted
+        loop
+        playsinline
+        preload="none"
+      >
         <source src="/site-dock-bg.mp4" type="video/mp4" />
       </video>
     </span>
