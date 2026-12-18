@@ -6,7 +6,7 @@ copies the section of the version being published into the GitHub release.
 Cada versión lista sus cambios en inglés y en español. El flujo de publicación
 copia la sección de la versión que se publica a la release de GitHub.
 
-## [Unreleased]
+## [0.1.43]
 
 ### English
 
@@ -16,6 +16,19 @@ copia la sección de la versión que se publica a la release de GitHub.
   shows in under a third of the time it took in 0.1.42. An empty,
   click-through window waits for it on the dock's display while the genie is
   on, and steps aside while an app is full screen there.
+- USB accessory monitoring now finds compatible mouse and headset batteries
+  more reliably and keeps their readings up to date in the menu bar.
+- OpenCode 2.6.3 and newer desktop builds are detected through their renamed
+  Windows executables, restoring the OpenCode Go usage display.
+- Enclosed Dock icons can be resized from 75% to 125%, and the System gear in
+  Settings has a smaller, balanced glyph.
+- Dark media and AI usage popups are now on by default.
+- Arabic settings now keep the window controls on the left while moving the
+  sidebar and content to right-to-left layout.
+- The Dock's glass gains a subtle, continuous highlight sweep that pauses
+  while hidden or while Windows animations are disabled.
+- The website Dock has smoother magnification and an optional ambient video
+  background around the hero Dock.
 
 ### Español
 
@@ -26,6 +39,19 @@ copia la sección de la versión que se publica a la release de GitHub.
   tardaba en 0.1.42. Una ventana vacía, que no recibe clics, la espera en la
   pantalla del dock mientras el genio está activado y se aparta cuando una app
   está en pantalla completa allí.
+- La batería de ratones y auriculares compatibles ahora se detecta con mayor
+  fiabilidad por USB y se mantiene actualizada en la barra superior.
+- OpenCode 2.6.3 y las versiones nuevas se detectan por sus ejecutables de
+  Windows renombrados, recuperando el uso de OpenCode Go.
+- Los iconos con fondo en el Dock pueden ajustarse entre 75 % y 125 %, y el
+  engranaje de Sistema en Ajustes tiene un tamaño más equilibrado.
+- Los popups oscuros de multimedia y uso de IA están activados por defecto.
+- En árabe, Ajustes mantiene los controles de ventana a la izquierda y mueve
+  la barra lateral y el contenido a la dirección de derecha a izquierda.
+- El vidrio del Dock tiene un reflejo suave que se desplaza continuamente y se
+  pausa al ocultarse o si Windows tiene desactivadas las animaciones.
+- El Dock del sitio web tiene una amplificación más suave y un vídeo ambiental
+  opcional alrededor del Dock del héroe.
 
 ## [0.1.42]
 
