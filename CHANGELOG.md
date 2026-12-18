@@ -10,6 +10,9 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- Persian is now available in Settings, the Dock, search and weather, with
+  right-to-left layout like Arabic, and the README has a Persian edition
+  (README.fa.md).
 - The Hidden Icons hover tooltip is moved below the flyout on more
   setups: Windows 10's classic tooltip is recognised, a flyout opened
   straight from Explorer is adopted, the tooltip is re-checked a few
@@ -18,6 +21,9 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- El persa ya está disponible en Ajustes, el Dock, la búsqueda y el clima,
+  con diseño de derecha a izquierda como el árabe, y el README tiene una
+  edición en persa (README.fa.md).
 - El tooltip al pasar el cursor sobre los iconos ocultos se mueve debajo
   del panel en más configuraciones: se reconoce el tooltip clásico de
   Windows 10, se adopta un panel abierto directamente desde Explorer, el
