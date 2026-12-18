@@ -1033,7 +1033,10 @@ fn declared_window_identity(hwnd: HWND, program: &str) -> Option<String> {
 /// `true` for the path of a Windows shortcut (`.lnk`).
 #[must_use]
 pub fn is_shortcut(id: &str) -> bool {
-    id.len() > 4 && id[id.len() - 4..].eq_ignore_ascii_case(".lnk")
+    id.len() > 4
+        && id
+            .get(id.len() - 4..)
+            .is_some_and(|extension| extension.eq_ignore_ascii_case(".lnk"))
 }
 
 /// `true` for the path of a program (`.exe`).
@@ -1584,6 +1587,17 @@ mod tests {
         assert!(!is_program(".exe"));
         // A name ending inside a multi-byte character is no program, never a panic.
         assert!(!is_program(r"C:\app\x€ab"));
+    }
+
+    #[test]
+    fn is_shortcut_should_accept_only_lnk_files_without_panicking_on_utf8() {
+        assert!(is_shortcut(r"C:\Users\Public\Desktop\App.lnk"));
+        assert!(is_shortcut(r"C:\Users\Public\Desktop\应用.LNK"));
+        assert!(!is_shortcut(r"C:\Program Files\App\App.exe"));
+        assert!(!is_shortcut(".lnk"));
+        // A name whose byte length minus 4 lands inside a multi-byte character must never panic.
+        assert!(!is_shortcut(r"C:\app\x€ab"));
+        assert!(!is_shortcut("123456789…123"));
     }
 
     #[test]
