@@ -6,6 +6,20 @@ copies the section of the version being published into the GitHub release.
 Cada versión lista sus cambios en inglés y en español. El flujo de publicación
 copia la sección de la versión que se publica a la release de GitHub.
 
+## [Unreleased]
+
+### English
+
+- Persian is now available in Settings, the Dock, search and weather, with
+  right-to-left layout like Arabic, and the README has a Persian edition
+  (README.fa.md).
+
+### Español
+
+- El persa ya está disponible en Ajustes, el Dock, la búsqueda y el clima,
+  con diseño de derecha a izquierda como el árabe, y el README tiene una
+  edición en persa (README.fa.md).
+
 ## [0.1.43]
 
 ### English
