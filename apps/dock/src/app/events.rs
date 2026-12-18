@@ -627,7 +627,7 @@ pub fn group_view_tick() {
         // Capture from a background popup does not guarantee mouse-move
         // delivery once the pointer leaves it. Poll only its active press.
         if let Some(view) = &app.group_view
-            && let Some((id, point)) = view.drag_started()?
+            && let Some((id, point)) = view.drag_started_from_tick()?
         {
             app.start_group_drag(id, point)?;
         }
@@ -651,7 +651,7 @@ pub fn folder_stack_tick() {
             return Ok(None);
         }
         if let Some(view) = &app.folder_stack
-            && let Some(path) = view.drag_started()?
+            && let Some(path) = view.drag_started_from_tick()?
         {
             app.close_folder_stack();
             return Ok(Some(Outside::DragFile(path)));
@@ -667,8 +667,10 @@ pub fn folder_stack_press() {
     });
 }
 
-pub fn folder_stack_moved() {
-    with_app_then("arrastrar desde carpeta", App::folder_stack_moved);
+pub fn folder_stack_moved(primary_down: bool) {
+    with_app_then("arrastrar desde carpeta", |app| {
+        app.folder_stack_moved(primary_down)
+    });
 }
 
 pub fn folder_stack_release() {
@@ -692,8 +694,10 @@ pub fn folder_stack_press_lost() {
     });
 }
 
-pub fn group_view_moved() {
-    with_app("arrastre desde un grupo", App::group_view_moved);
+pub fn group_view_moved(primary_down: bool) {
+    with_app("arrastre desde un grupo", |app| {
+        app.group_view_moved(primary_down)
+    });
 }
 
 pub fn group_view_release() {
