@@ -22,7 +22,7 @@ for (const file of readdirSync(source).filter((name) => /\.tsx?$/.test(name))) {
   });
   compiled.set(filename, runInThisContext(`(function(require,module,exports){${code}\n})`, { filename }));
 }
-const texts = Object.fromEntries(["en", "es", "fr", "zh", "hi", "ar", "bn", "pt", "ru", "ko"].map((language) => [
+const texts = Object.fromEntries(["en", "es", "fr", "zh", "hi", "ar", "bn", "pt", "ru", "ko", "fa"].map((language) => [
   language, JSON.parse(readFileSync(path.join(source, "i18n", `${language}.json`), "utf8")),
 ]));
 const base = {
@@ -1333,7 +1333,7 @@ test("language uses one dropdown and changing it preserves other preferences", a
       assert.deepEqual(view.calls.at(-1), { language: other });
       const root = view.render();
       assert.equal(root.props.lang, other);
-      assert.equal(root.props.dir, other === "ar" ? "rtl" : "ltr");
+      assert.equal(root.props.dir, other === "ar" || other === "fa" ? "rtl" : "ltr");
       const traffic = root.props.children.find((child) => child?.props?.className === "traffic");
       assert.ok(traffic, "window controls stay outside the RTL sidebar");
       assert.ok(traffic.props.children.length === 3, "close, minimize and zoom remain available");

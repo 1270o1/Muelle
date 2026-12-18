@@ -463,7 +463,7 @@ export function App() {
     waiting !== null && (!bannerDismissed || updateState.kind !== "available");
 
   return (
-    <div className="window" lang={language} dir={language === "ar" ? "rtl" : "ltr"}>
+    <div className="window" lang={language} dir={language === "ar" || language === "fa" ? "rtl" : "ltr"}>
       <div className="traffic">
         <button
           type="button"
