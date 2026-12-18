@@ -701,7 +701,7 @@ export function App() {
                       ["dark", t.iconStyleDark, undefined],
                       ["tinted", t.iconStyleTinted, undefined],
                     ] as const
-                  ).map(([value, label, hint]) => ({ value, label, hint, preview: <IconStylePreview style={value} tint={config.iconTint ?? ""} /> }))}
+                  ).map(([value, label, hint]) => ({ value, label, hint, preview: <IconStylePreview style={value} tint={config.iconTint ?? ""} tileScale={config.iconTileScale ?? ICON_TILE_SCALE.default} /> }))}
                   onChange={(style) => update(style === "original" ? { iconTiles: false } : { iconTiles: true, iconTileStyle: style })}
                 />
                 <SubRow label={t.iconTint} open={Boolean(config.iconTiles) && config.iconTileStyle === "tinted"}>
@@ -716,7 +716,7 @@ export function App() {
                   stacked
                   label={t.iconTileScale}
                   hint={t.iconTileScaleHint}
-                  open={Boolean(config.iconTiles) && (config.dockDensity ?? "normal") !== "compact"}
+                  open={Boolean(config.iconTiles)}
                 >
                   <div className="slider-with-reset">
                     <Slider
@@ -1276,7 +1276,7 @@ export function App() {
                   >
                     <Toggle
                       label={t.menuBarIslandDarkPopups}
-                      checked={config.menuBarIslandDarkPopups ?? false}
+                      checked={config.menuBarIslandDarkPopups ?? true}
                       onChange={(menuBarIslandDarkPopups) => update({ menuBarIslandDarkPopups })}
                     />
                   </SubRow>

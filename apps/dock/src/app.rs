@@ -534,9 +534,11 @@ pub(crate) enum Outside {
 }
 
 /// The per-app tiles chosen by hand, when every icon is on a tile (#195).
-/// What every tile is made of, and the colors chosen for single ones.
+/// What every tile is made of, its tile scale percentage, and the colors
+/// chosen for single ones.
 type IconTiles = (
     crate::tiles::Style,
+    u32,
     std::collections::BTreeMap<String, String>,
 );
 

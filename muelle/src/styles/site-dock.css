@@ -63,7 +63,7 @@
 
 .site-dock-video {
   position: absolute;
-  inset: calc(-32px * var(--dock-scale)) calc(-102px * var(--dock-scale)) calc(-120px * var(--dock-scale));
+  inset: calc(-32px * var(--dock-scale)) calc(-102px * var(--dock-scale)) calc(-140px * var(--dock-scale));
   border-radius: calc(64px * var(--dock-scale));
   z-index: -2;
   overflow: hidden;
