@@ -41,15 +41,15 @@ fn menu_bar_extras_start_on_and_keep_saved_choices() -> Result<(), serde_json::E
 }
 
 #[test]
-fn dark_island_popups_default_to_on_and_explicit_off_is_preserved() -> Result<(), serde_json::Error> {
+fn dark_island_popups_default_to_on_and_explicit_off_is_preserved() -> Result<(), serde_json::Error>
+{
     let missing: Config = serde_json::from_str("{}")?;
     assert!(missing.menu_bar_island_dark_popups);
 
     let disabled: Config = serde_json::from_str(r#"{"menuBarIslandDarkPopups":false}"#)?;
     assert!(!disabled.menu_bar_island_dark_popups);
 
-    let round_trip: Config =
-        serde_json::from_str(&serde_json::to_string(&disabled)?)?;
+    let round_trip: Config = serde_json::from_str(&serde_json::to_string(&disabled)?)?;
     assert_eq!(round_trip, disabled);
     Ok(())
 }
