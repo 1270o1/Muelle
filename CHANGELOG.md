@@ -6,6 +6,25 @@ copies the section of the version being published into the GitHub release.
 Cada versión lista sus cambios en inglés y en español. El flujo de publicación
 copia la sección de la versión que se publica a la release de GitHub.
 
+## [Unreleased]
+
+### English
+
+- The Hidden Icons hover tooltip is moved below the flyout on more
+  setups: Windows 10's classic tooltip is recognised, a flyout opened
+  straight from Explorer is adopted, the tooltip is re-checked a few
+  times while it settles, and if moving it is refused it is hidden
+  instead of covering the icon (follow-up to #258).
+
+### Español
+
+- El tooltip al pasar el cursor sobre los iconos ocultos se mueve debajo
+  del panel en más configuraciones: se reconoce el tooltip clásico de
+  Windows 10, se adopta un panel abierto directamente desde Explorer, el
+  tooltip se vuelve a comprobar unas veces mientras se asienta y, si el
+  movimiento es rechazado, se oculta en lugar de cubrir el icono
+  (continuación de #258).
+
 ## [0.1.43]
 
 ### English
