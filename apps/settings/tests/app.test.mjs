@@ -33,7 +33,7 @@ const base = {
   showTrash: true, pinExplorer: true,
   showDownloads: true,
   showOtherWorkspaces: false,
-  menuBarIslandStyle: "notch", menuBarIslandDarkPopups: true, checkUpdates: false, appearance: "auto",
+  menuBarIslandStyle: "notch", menuBarIslandDarkPopups: true, dockShimmer: true, checkUpdates: false, appearance: "auto",
   pinned: [], recent: [], shortcutsFolder: null,
   search: {
     enabled: true, hotkey: "Win+S", monitor: "mouse", keepQuery: true, closeOnBlur: true,
@@ -1149,6 +1149,20 @@ test("window previews default to multiple windows and preserve a saved choice", 
   const unmountSaved = await saved.mount();
   try { assert.equal(previewChoice(saved), "always"); }
   finally { unmountSaved(); }
+});
+
+test("dock shimmer can be disabled without changing other dock choices", async () => {
+  const view = fixture("dock", { dockShimmer: true });
+  const unmount = await view.mount();
+  try {
+    const shimmer = [...elements(view.body())].find((node) =>
+      node.props.label === texts.en.dockShimmer && "checked" in node.props);
+    assert.equal(shimmer.props.checked, true);
+    view.change(texts.en.dockShimmer, false);
+    view.fire(32);
+    await settle();
+    assert.deepEqual(view.calls, [{ dockShimmer: false }]);
+  } finally { unmount(); }
 });
 
 test("dock choices save only the selected preferences and preserve icon size", async () => {

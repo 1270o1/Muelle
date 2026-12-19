@@ -143,7 +143,11 @@ fn child() {
             pump(Duration::from_millis(100));
         }
         let dock = FindWindowW(w!("MuelleWindow"), PCWSTR::null()).map_or(0, |d| d.0 as isize);
-        let _ = writeln!(out.lock(), "loaded {} (child finds dock {dock:#x})", hook_loaded());
+        let _ = writeln!(
+            out.lock(),
+            "loaded {} (child finds dock {dock:#x})",
+            hook_loaded()
+        );
         // Wait for the parent to remove the hook, handling messages meanwhile.
         let mut line = String::new();
         let (sender, read) = mpsc::channel();
