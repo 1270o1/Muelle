@@ -39,6 +39,7 @@ mod overlays;
 mod recovery;
 mod scene;
 mod search_worker;
+mod shelf;
 mod shell_work;
 mod strings;
 mod thumbnails;

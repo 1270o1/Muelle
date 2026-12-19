@@ -66,6 +66,9 @@ en desarrollo activo.
   Claude usa la sesión de Code, con respaldo local de Desktop si se verifican
   la cuenta y la organización y la muestra no supera los 20 minutos.
   No se lee la sesión del navegador ni se descifran credenciales de Desktop.
+- Una estantería en la isla: suelta archivos sobre la barra superior para
+  guardar una copia y arrástralos después a cualquier aplicación. Hasta 512 MB
+  por archivo; se vacía al salir de Muelle.
 - App de Ajustes con cambios en vivo y efecto genio configurable. Nueve idiomas:
   español, inglés, francés, chino simplificado, hindi, árabe, bengalí, portugués y ruso.
   Elige uno en el desplegable o sigue automáticamente el idioma de Windows.
