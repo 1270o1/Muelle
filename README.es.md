@@ -69,6 +69,9 @@ en desarrollo activo.
 - App de Ajustes con cambios en vivo y efecto genio configurable. Doce idiomas:
   español, inglés, francés, alemán, chino simplificado, hindi, árabe, bengalí,
   portugués, ruso, coreano y persa.
+- Una estantería en la isla: suelta archivos sobre la barra superior para
+  guardar una copia y arrástralos después a cualquier aplicación. Hasta 512 MB
+  por archivo; se vacía al salir de Muelle.
   Elige uno en el desplegable o sigue automáticamente el idioma de Windows.
 
 El efecto genio está **activado por defecto** y se puede desactivar en Ajustes →

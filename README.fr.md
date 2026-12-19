@@ -77,6 +77,9 @@ Agrandissement fluide, aperçus des fenêtres en direct et effet génie facultat
   Claude utilise la connexion Code, avec un secours local Desktop si le compte
   et l'organisation sont vérifiés et si la mesure date de moins de 20 minutes.
   Aucune session de navigateur ni aucun déchiffrement des identifiants Desktop.
+- Une étagère sur l'îlot : déposez des fichiers sur la barre de menus pour en
+  garder une copie, puis faites-les glisser vers n'importe quelle app. Jusqu'à
+  512 Mo par fichier ; elle se vide quand Muelle se ferme.
 - Une app Réglages avec changements en direct et effet génie configurable.
   Douze langues : anglais, espagnol, français, allemand, chinois simplifié,
   hindi, arabe, bengali, portugais, russe, coréen et persan. Choisissez une langue ou suivez automatiquement Windows.

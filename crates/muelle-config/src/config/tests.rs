@@ -41,6 +41,18 @@ fn menu_bar_extras_start_on_and_keep_saved_choices() -> Result<(), serde_json::E
 }
 
 #[test]
+fn island_shelf_defaults_to_on_and_explicit_off_is_preserved() -> Result<(), serde_json::Error> {
+    let missing: Config = serde_json::from_str("{}")?;
+    assert!(missing.menu_bar_shelf);
+
+    let disabled: Config = serde_json::from_str(r#"{"menuBarShelf":false}"#)?;
+    assert!(!disabled.menu_bar_shelf);
+    let saved = serde_json::to_value(&disabled)?;
+    assert_eq!(saved.get("menuBarShelf"), Some(&serde_json::json!(false)));
+    Ok(())
+}
+
+#[test]
 fn dark_island_popups_default_to_on_and_explicit_off_is_preserved() -> Result<(), serde_json::Error>
 {
     let missing: Config = serde_json::from_str("{}")?;
