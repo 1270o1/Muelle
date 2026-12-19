@@ -10,6 +10,9 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- The mascot walking on the dock no longer shows up in screenshots and screen
+  recordings, where it covered the dock: it stays on screen, and the capture
+  shows what is behind it. Under or in the menu bar it is captured as usual.
 - Minimizing a window with the genie effect no longer flashes the desktop
   before the animation starts, on any refresh rate (#249). Thanks to
   @ManojMharana for the approach and to the testers who confirmed it. The dock now hears
@@ -29,6 +32,10 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- La mascota que camina por el dock ya no sale en las capturas ni en las
+  grabaciones de pantalla, donde tapaba el dock: sigue en pantalla y la captura
+  muestra lo que hay detrás. Bajo la barra superior o dentro de ella sale como
+  siempre.
 - Al minimizar una ventana con el efecto genio, el escritorio ya no parpadea
   antes de que empiece la animación, con cualquier frecuencia de pantalla
   (#249). Gracias a @ManojMharana por el enfoque y a quienes lo probaron. El dock
