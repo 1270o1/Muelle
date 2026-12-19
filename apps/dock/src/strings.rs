@@ -74,6 +74,24 @@ pub struct Strings {
     pub island_hide_player: &'static str,
     pub island_hide_usage: &'static str,
     pub island_settings: &'static str,
+    /// The shelf's popup title.
+    pub shelf_title: &'static str,
+    /// Shown while a file is dragged over the bar.
+    pub shelf_drop: &'static str,
+    /// The shelf's limits, under the drop hint.
+    pub shelf_limit: &'static str,
+    /// Empties the shelf.
+    pub shelf_clear: &'static str,
+    /// Under a file still being copied.
+    pub shelf_copying: &'static str,
+    /// A dropped file was over the size limit.
+    pub shelf_too_large: &'static str,
+    /// The shelf had no room for a dropped file.
+    pub shelf_full: &'static str,
+    /// A dropped folder was left out.
+    pub shelf_folder: &'static str,
+    /// A dropped file could not be copied.
+    pub shelf_failed: &'static str,
     /// A Dock item's tile (#195): the item that opens the colors, then the
     /// colors' menu.
     pub icon_color: &'static str,
