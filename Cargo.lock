@@ -2327,6 +2327,14 @@ name = "muelle-core"
 version = "0.1.43"
 
 [[package]]
+name = "muelle-hook"
+version = "0.1.43"
+dependencies = [
+ "windows",
+ "winresource",
+]
+
+[[package]]
 name = "muelle-search"
 version = "0.1.43"
 dependencies = [
@@ -2352,6 +2360,7 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
+ "webview2-com",
  "windows",
  "windows-core",
  "windows-future",

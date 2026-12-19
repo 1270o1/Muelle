@@ -10,6 +10,14 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### English
 
+- Minimizing a window with the genie effect no longer flashes the desktop
+  before the animation starts, on any refresh rate (#249). Thanks to
+  @ManojMharana for the approach and to the testers who confirmed it. The dock now hears
+  of a minimize before Windows hides the window, through a small hook
+  (`muelle_hook.dll`) that Windows loads into the programs on the desktop
+  while the genie is on: the window waits a few milliseconds for its
+  stand-in. Turning the genie off removes the hook. Programs run as
+  administrator are not hooked and keep the earlier behavior.
 - Persian is now available in Settings, the Dock, search and weather, with
   right-to-left layout like Arabic, and the README has a Persian edition
   (README.fa.md).
@@ -21,6 +29,15 @@ copia la sección de la versión que se publica a la release de GitHub.
 
 ### Español
 
+- Al minimizar una ventana con el efecto genio, el escritorio ya no parpadea
+  antes de que empiece la animación, con cualquier frecuencia de pantalla
+  (#249). Gracias a @ManojMharana por el enfoque y a quienes lo probaron. El dock
+  se entera de la minimización antes de que Windows oculte la ventana,
+  mediante un pequeño gancho (`muelle_hook.dll`) que Windows carga en los
+  programas del escritorio mientras el genio está activado: la ventana espera
+  unos milisegundos a su sustituta. Al desactivar el genio se quita el
+  gancho. Los programas ejecutados como administrador no llevan el gancho y
+  siguen como antes.
 - El persa ya está disponible en Ajustes, el Dock, la búsqueda y el clima,
   con diseño de derecha a izquierda como el árabe, y el README tiene una
   edición en persa (README.fa.md).
