@@ -6,7 +6,7 @@ copies the section of the version being published into the GitHub release.
 Cada versión lista sus cambios en inglés y en español. El flujo de publicación
 copia la sección de la versión que se publica a la release de GitHub.
 
-## [Unreleased]
+## [0.1.44]
 
 ### English
 
@@ -29,6 +29,12 @@ copia la sección de la versión que se publica a la release de GitHub.
   straight from Explorer is adopted, the tooltip is re-checked a few
   times while it settles, and if moving it is refused it is hidden
   instead of covering the icon (follow-up to #258).
+- The animated Dock shimmer can be turned off from Settings → Dock → Dock
+  shimmer. It also respects the Windows animation setting.
+- Windows account links whose profile icon is unavailable now keep a stable
+  background when shown in the Dock.
+- Installer signing and verification now have clearer guardrails and bounded
+  timeouts, so signing or verification cannot wait indefinitely.
 
 ### Español
 
@@ -54,6 +60,13 @@ copia la sección de la versión que se publica a la release de GitHub.
   tooltip se vuelve a comprobar unas veces mientras se asienta y, si el
   movimiento es rechazado, se oculta en lugar de cubrir el icono
   (continuación de #258).
+- Se puede desactivar el brillo animado del Dock desde Ajustes → Dock →
+  Brillo del Dock. También respeta el ajuste de animaciones de Windows.
+- Los enlaces de las cuentas de Windows que pierden el icono de perfil ahora
+  tienen un fondo más estable al mostrarse en el Dock.
+- La firma y verificación de instaladores ahora tienen controles más claros
+  y tiempos máximos acotados, para evitar que una firma o una verificación
+  quede esperando indefinidamente.
 
 ## [0.1.43]
 
